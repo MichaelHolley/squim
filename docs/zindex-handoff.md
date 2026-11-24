@@ -59,4 +59,3 @@ Zindex is a hosted diagram store built for AI agents and exposed over MCP. Every
 - Lists paginate with `cursor` / `nextCursor`.
 - Destructive or outward-facing actions use a two-step confirm: the first call returns `CONFIRMATION_REQUIRED` with a token, and you call again with `confirm: <token>`.
 - Errors seen so far: `REVISION_CONFLICT`, `NOT_FOUND` (also returned for other workspaces' diagrams), `READ_ONLY` (don't retry), `CONFIRMATION_REQUIRED`.
-
