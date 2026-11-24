@@ -13,10 +13,13 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run"
+		"test": "npm run test:unit -- --run",
+		"icons": "node scripts/build-icons.mjs && prettier --write src/lib/diagram/icon-keys.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@iconify-json/carbon": "^1.2.30",
+		"@iconify-json/simple-icons": "^1.2.103",
 		"@sveltejs/adapter-node": "^6.0.5",
 		"@sveltejs/kit": "^3.4.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",

@@ -1,6 +1,6 @@
 import ELK, { type ElkExtendedEdge, type ElkLabel, type ElkNode } from 'elkjs/lib/elk.bundled.js';
 import type { Layout, Point, Scene } from '#lib/diagram/schema.js';
-import { metrics, shapeInset, textBlock } from '#lib/diagram/theme.js';
+import { iconHeight, metrics, shapeInset, textBlock } from '#lib/diagram/theme.js';
 
 const elk = new ELK();
 
@@ -11,7 +11,9 @@ function nodeSize(node: Scene['nodes'][number]) {
 
 	return {
 		width: Math.round(Math.max(metrics.minNodeWidth, text.width * inset + 2 * metrics.padX)),
-		height: Math.round(text.height * inset + 2 * metrics.padY + extraHeight)
+		height: Math.round(
+			(text.height + iconHeight(node.icon)) * inset + 2 * metrics.padY + extraHeight
+		)
 	};
 }
 

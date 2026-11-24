@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { iconKeys } from './icon-keys.ts';
 
 export const toneSchema = z
 	.enum(['neutral', 'blue', 'green', 'amber', 'rose', 'violet'])
@@ -9,6 +10,11 @@ export const shapeSchema = z
 	.enum(['rect', 'pill', 'ellipse', 'diamond', 'cylinder', 'note'])
 	.describe(
 		'rect: component or service · pill: start/end or external actor · ellipse: state or concept · diamond: decision · cylinder: database, queue or storage · note: annotation'
+	);
+export const iconSchema = z
+	.enum(iconKeys)
+	.describe(
+		'Symbol drawn above the label: a concept (server, database, queue, user, lock…) or a technology (kubernetes, postgresql, redis, stripe…)'
 	);
 export const directionSchema = z
 	.enum(['RIGHT', 'DOWN'])
@@ -53,6 +59,7 @@ export const nodeSchema = z.object({
 	description: descriptionSchema.optional(),
 	shape: shapeSchema.default('rect'),
 	tone: toneSchema.default('neutral'),
+	icon: iconSchema.optional(),
 	parent: nodeParentSchema.optional()
 });
 
@@ -95,6 +102,7 @@ const nodePatchSchema = z
 			.describe('Detail shown under the label; null removes it'),
 		shape: shapeSchema,
 		tone: toneSchema,
+		icon: iconSchema.nullable().describe('Symbol drawn above the label; null removes it'),
 		parent: nodeParentSchema
 			.nullable()
 			.describe('Id of the group the node sits in; null moves it out of its group')
@@ -180,10 +188,13 @@ export type Diagram = {
 	revisions: Revision[];
 };
 
+export type IconGlyph = { size: number; paths: { d: string; evenOdd?: boolean }[] };
+
 export type DiagramSnapshot = {
 	key: string;
 	n: number;
 	title: string;
 	scene: Scene;
 	layout: Layout;
+	icons: Record<string, IconGlyph>;
 };

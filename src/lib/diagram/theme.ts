@@ -31,6 +31,8 @@ export const metrics = {
 	groupTitleHeight: 32,
 	groupPad: 20,
 	cylinderCap: 14,
+	iconSize: 26,
+	iconGap: 6,
 	margin: 48
 };
 
@@ -52,6 +54,10 @@ export function wrapText(text: string, maxWidth: number, charWidth: number): str
 	if (line) lines.push(line);
 
 	return lines;
+}
+
+export function iconHeight(icon: string | undefined): number {
+	return icon ? metrics.iconSize + metrics.iconGap : 0;
 }
 
 export function shapeInset(shape: string): number {

@@ -61,6 +61,10 @@
 		<EdgePath {edge} route={diagram.layout.edges[edge.id]} />
 	{/each}
 	{#each nodes as node (node.id)}
-		<NodeShape {node} box={diagram.layout.nodes[node.id]} />
+		<NodeShape
+			{node}
+			box={diagram.layout.nodes[node.id]}
+			glyph={node.icon ? diagram.icons[node.icon] : undefined}
+		/>
 	{/each}
 </svg>

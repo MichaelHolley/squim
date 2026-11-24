@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Diagram, DiagramSnapshot, Revision, Scene } from '#lib/diagram/schema.js';
+import type { Diagram, DiagramSnapshot, IconGlyph, Revision, Scene } from '#lib/diagram/schema.js';
+import { icons } from './icons.ts';
 import { layoutScene } from './layout.ts';
 
 const DATA_FILE = join(process.cwd(), '.data', 'diagrams.json');
@@ -67,6 +68,11 @@ export function getDiagram(key: string): Diagram | undefined {
 	return state.diagrams.get(key);
 }
 
+function glyphsFor(scene: Scene): Record<string, IconGlyph> {
+	const used = scene.nodes.flatMap((n) => (n.icon && icons[n.icon] ? [n.icon] : []));
+	return Object.fromEntries(used.map((key) => [key, icons[key]]));
+}
+
 export function getSnapshot(key: string | undefined, n?: number): DiagramSnapshot | null {
 	const diagram = key ? state.diagrams.get(key) : undefined;
 	if (!diagram) return null;
@@ -79,7 +85,8 @@ export function getSnapshot(key: string | undefined, n?: number): DiagramSnapsho
 		n: revision.n,
 		title: revision.scene.title,
 		scene: revision.scene,
-		layout: revision.layout
+		layout: revision.layout,
+		icons: glyphsFor(revision.scene)
 	};
 }
 
@@ -87,13 +94,8 @@ export type DiagramSummary = DiagramSnapshot & { at: string; revisionCount: numb
 
 export function listSummaries(): DiagramSummary[] {
 	return listDiagrams().map((diagram) => {
-		const { key, n, title, scene, layout } = getSnapshot(diagram.key)!;
 		return {
-			key,
-			n,
-			title,
-			scene,
-			layout,
+			...getSnapshot(diagram.key)!,
 			at: latestRevision(diagram).at,
 			revisionCount: diagram.revisions.length
 		};

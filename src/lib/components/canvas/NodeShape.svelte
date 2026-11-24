@@ -2,10 +2,10 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { scale } from 'svelte/transition';
-	import type { Box, DiagramNode } from '#lib/diagram/schema.js';
-	import { fontFamily, metrics, textBlock, tones } from '#lib/diagram/theme.js';
+	import type { Box, DiagramNode, IconGlyph } from '#lib/diagram/schema.js';
+	import { fontFamily, iconHeight, metrics, textBlock, tones } from '#lib/diagram/theme.js';
 
-	let { node, box }: { node: DiagramNode; box: Box } = $props();
+	let { node, box, glyph }: { node: DiagramNode; box: Box; glyph?: IconGlyph } = $props();
 
 	const tween = Tween.of(() => box, { duration: 350, easing: cubicOut });
 	const tone = $derived(tones[node.tone]);
@@ -15,9 +15,11 @@
 	const h = $derived(tween.current.h);
 	const cap = metrics.cylinderCap;
 
-	const textTop = $derived(
-		h / 2 - text.height / 2 + (node.shape === 'cylinder' ? cap / 2 : 0) + metrics.labelSize - 2
+	const iconSpace = $derived(glyph ? iconHeight(node.icon) : 0);
+	const contentTop = $derived(
+		h / 2 - (text.height + iconSpace) / 2 + (node.shape === 'cylinder' ? cap / 2 : 0)
 	);
+	const textTop = $derived(contentTop + iconSpace + metrics.labelSize - 2);
 </script>
 
 <g transform="translate({tween.current.x} {tween.current.y})" filter="url(#node-shadow)">
@@ -91,6 +93,21 @@
 				stroke={tone.stroke}
 				stroke-width="1.25"
 			/>
+		{/if}
+
+		{#if glyph}
+			<svg
+				x={w / 2 - metrics.iconSize / 2}
+				y={contentTop}
+				width={metrics.iconSize}
+				height={metrics.iconSize}
+				viewBox="0 0 {glyph.size} {glyph.size}"
+				fill={tone.accent}
+			>
+				{#each glyph.paths as path, i (i)}
+					<path d={path.d} fill-rule={path.evenOdd ? 'evenodd' : undefined} />
+				{/each}
+			</svg>
 		{/if}
 
 		<text x={w / 2} y={textTop} text-anchor="middle" font-family={fontFamily} fill={tone.text}>

@@ -7,7 +7,11 @@ import type {
 } from '#lib/diagram/schema.js';
 
 function describeNode(node: DiagramNode) {
-	const style = [node.shape !== 'rect' && node.shape, node.tone !== 'neutral' && node.tone]
+	const style = [
+		node.shape !== 'rect' && node.shape,
+		node.tone !== 'neutral' && node.tone,
+		node.icon && `icon ${node.icon}`
+	]
 		.filter(Boolean)
 		.join(', ');
 	const description = node.description ? ` — ${node.description}` : '';

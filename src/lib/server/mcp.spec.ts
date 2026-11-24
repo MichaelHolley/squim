@@ -128,4 +128,33 @@ describe('MCP tools', () => {
 		expect(svg).toContain('Database');
 		expect(svg).not.toContain('<!--');
 	});
+
+	it('draws icons by key, removes them with null and rejects unknown keys', async () => {
+		await createSample('icons');
+
+		const added = await call('diagram_edit', {
+			key: 'icons',
+			baseRevision: 1,
+			message: 'icons',
+			ops: [{ op: 'updateNode', id: 'db', patch: { icon: 'postgresql' } }]
+		});
+		const exported = await call('diagram_export', { key: 'icons' });
+		const unknown = await call('diagram_edit', {
+			key: 'icons',
+			baseRevision: 2,
+			message: 'unknown',
+			ops: [{ op: 'updateNode', id: 'api', patch: { icon: 'not-an-icon' } }]
+		});
+		const removed = await call('diagram_edit', {
+			key: 'icons',
+			baseRevision: 2,
+			message: 'remove',
+			ops: [{ op: 'updateNode', id: 'db', patch: { icon: null } }]
+		});
+
+		expect(added.text).toContain('db: "Database" [cylinder, blue, icon postgresql]');
+		expect(exported.text).toContain('viewBox="0 0 24 24"');
+		expect(unknown.isError).toBe(true);
+		expect(removed.text).toContain('db: "Database" [cylinder, blue]\n');
+	});
 });
