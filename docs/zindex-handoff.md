@@ -60,12 +60,3 @@ Zindex is a hosted diagram store built for AI agents and exposed over MCP. Every
 - Destructive or outward-facing actions use a two-step confirm: the first call returns `CONFIRMATION_REQUIRED` with a token, and you call again with `confirm: <token>`.
 - Errors seen so far: `REVISION_CONFLICT`, `NOT_FOUND` (also returned for other workspaces' diagrams), `READ_ONLY` (don't retry), `CONFIRMATION_REQUIRED`.
 
-## MVP scope for our own version
-
-1. **Storage:** an append-only revision store per diagram, with a hash chain, key uniqueness and soft delete.
-2. **Model:** a scene JSON schema and a typed ops schema; validation returns error codes with fix hints.
-3. **Mermaid:** parse and emit for flowchart, ER and sequence, with diff-apply.
-4. **Layout:** an auto-layout engine (e.g. ELK or dagre) that keeps placed nodes where they are.
-5. **Rendering:** a renderer to SVG and PNG, with expiring and permanent links.
-6. **MCP server:** the 9 tools above, with outline and delta reads, optimistic concurrency and idempotency keys.
-7. **Later:** workspaces and auth roles, publishing and share links, history diff, and the `.zindex.json` project pointer.
