@@ -2,6 +2,8 @@
 
 A live diagram canvas for AI agents. An agent describes a diagram through MCP: boxes, groups, connections and what they mean. Squim lays it out and draws it in your browser as it happens. Every edit appears instantly and animates into place, so you watch the diagram take shape while the agent works.
 
+![A sample e-commerce architecture diagram drawn by squim](docs/hello-world.svg)
+
 ## What makes it different
 
 - **Live.** Open the canvas once and leave it open. New revisions stream in, so there are no render links to click and no images to reload.
@@ -36,7 +38,7 @@ pnpm install
 pnpm dev
 ```
 
-1. Open http://localhost:5173. The canvas follows whichever diagram was edited most recently; `/d/<key>` shows a specific one. Scroll to zoom, drag with the middle mouse button to pan, and use **Download SVG** to save the revision you're looking at (`/d/<key>.svg`).
+1. Open http://localhost:5173. The canvas follows whichever diagram was edited most recently; `/d/<key>` shows a specific one. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at (`/d/<key>.svg`).
 2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
 3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 

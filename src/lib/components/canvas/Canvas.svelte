@@ -14,7 +14,7 @@
 	const MAX_FIT_ZOOM = 1.4;
 	const MIN_ZOOM = 0.1;
 	const MAX_ZOOM = 6;
-	const MIDDLE_BUTTON = 1;
+	const PAN_BUTTONS = [0, 1];
 
 	let clientWidth = $state(0);
 	let clientHeight = $state(0);
@@ -61,7 +61,7 @@
 	}
 
 	function startPan(event: PointerEvent) {
-		if (event.button !== MIDDLE_BUTTON) return;
+		if (!PAN_BUTTONS.includes(event.button)) return;
 
 		event.preventDefault();
 		(event.currentTarget as Element).setPointerCapture(event.pointerId);
@@ -86,7 +86,7 @@
 </script>
 
 <div
-	class={['size-full', panFrom && 'cursor-grabbing']}
+	class={['size-full', panFrom ? 'cursor-grabbing' : 'cursor-grab']}
 	bind:clientWidth
 	bind:clientHeight
 	{@attach (node) => on(node, 'wheel', zoom, { passive: false })}
@@ -94,7 +94,7 @@
 	onpointermove={pan}
 	onpointerup={endPan}
 	onpointercancel={endPan}
-	onmousedown={(event) => event.button === MIDDLE_BUTTON && event.preventDefault()}
+	onmousedown={(event) => PAN_BUTTONS.includes(event.button) && event.preventDefault()}
 	role="presentation"
 >
 	<DiagramSvg

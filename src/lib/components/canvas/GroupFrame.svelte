@@ -22,14 +22,8 @@
 		stroke-opacity="0.8"
 		stroke-dasharray={group.tone === 'neutral' ? '5 4' : undefined}
 	/>
-	<circle
-		cx={metrics.groupPad + 3}
-		cy={metrics.groupTitleHeight / 2 + 6}
-		r="3.5"
-		fill={tone.accent}
-	/>
 	<text
-		x={metrics.groupPad + 14}
+		x={metrics.groupPad}
 		y={metrics.groupTitleHeight / 2 + 10}
 		font-family={fontFamily}
 		font-size="11.5"
