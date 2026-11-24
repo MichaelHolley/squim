@@ -14,7 +14,7 @@ export const idSchema = z
 
 const labelSchema = z.string().min(1).max(120);
 const edgeStyleSchema = z.enum(['solid', 'dashed']);
-const arrowSchema = z.enum(['end', 'both', 'none']);
+const arrowSchema = z.enum(['end', 'start', 'both', 'none']);
 
 export const nodeSchema = z.object({
 	id: idSchema,
