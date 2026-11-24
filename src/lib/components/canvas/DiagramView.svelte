@@ -17,7 +17,9 @@
 			<h1 class="text-base font-semibold text-slate-800">{diagram.title}</h1>
 			<span class="font-mono text-xs text-slate-400">{diagram.key} · rev {diagram.n}</span>
 		</div>
-		<Canvas {diagram} />
+		{#key diagram.key}
+			<Canvas {diagram} />
+		{/key}
 	{:else}
 		<div class="grid size-full place-items-center">
 			<p class="animate-pulse text-sm text-slate-400">Waiting for an agent to draw…</p>

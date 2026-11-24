@@ -25,6 +25,7 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 | `diagram_create` | Create a diagram from a full scene; returns the live canvas URL     |
 | `diagram_get`    | Read a diagram as a compact outline, including its current revision |
 | `diagram_edit`   | Apply a batch of operations on top of a known revision              |
+| `diagram_export` | Render a diagram as a standalone SVG, with its download URL         |
 
 Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`, `cylinder`, `note`), **groups** (which can be nested) and **edges** (optional label, solid or dashed, arrow at the end, both ends or neither). There are six tones: `neutral`, `blue`, `green`, `amber`, `rose` and `violet`. Layout is always automatic, left to right or top to bottom.
 
@@ -35,7 +36,7 @@ pnpm install
 pnpm dev
 ```
 
-1. Open http://localhost:5173. The canvas follows whichever diagram was edited most recently; `/d/<key>` shows a specific one.
+1. Open http://localhost:5173. The canvas follows whichever diagram was edited most recently; `/d/<key>` shows a specific one. Scroll to zoom, drag with the middle mouse button to pan, and use **Download SVG** to save the revision you're looking at (`/d/<key>.svg`).
 2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
 3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 

@@ -2,11 +2,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { idSchema, opSchema, sceneSchema } from '#lib/diagram/schema.js';
 import { applyOps, validateScene, type DiagramIssue } from './diagram/ops.ts';
+import { renderSvg } from './diagram/export.ts';
 import { toOutline } from './diagram/outline.ts';
 import {
 	commitRevision,
 	createDiagram,
 	getDiagram,
+	getSnapshot,
 	listDiagrams,
 	type CommitResult
 } from './diagram/store.ts';
@@ -143,6 +145,28 @@ export function createMcpServer(origin: string): McpServer {
 			if (!result.scene) return failure(`Nothing saved.\n${formatIssues(result.errors)}`);
 
 			return report(await commitRevision(key, baseRevision, message, result.scene));
+		}
+	);
+
+	server.registerTool(
+		'diagram_export',
+		{
+			title: 'Export diagram as SVG',
+			description:
+				'Render a diagram as a standalone SVG document. Returns the download URL and the SVG markup; write the markup to a .svg file to save it.',
+			inputSchema: {
+				key: idSchema,
+				revision: z.number().int().positive().optional().describe('Defaults to the latest')
+			}
+		},
+		({ key, revision }) => {
+			const diagram = getSnapshot(key, revision);
+			if (!diagram)
+				return failure(`NOT_FOUND: No diagram "${key}" at revision ${revision ?? 'latest'}`);
+
+			return text(
+				`Download: ${origin}/d/${key}.svg?revision=${diagram.n}\n\n${renderSvg(diagram)}`
+			);
 		}
 	);
 

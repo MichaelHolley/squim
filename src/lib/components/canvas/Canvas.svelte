@@ -1,79 +1,125 @@
 <script lang="ts">
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
-	import type { DiagramGroup, DiagramSnapshot } from '#lib/diagram/schema.js';
-	import { edgeColor, metrics } from '#lib/diagram/theme.js';
-	import EdgePath from './EdgePath.svelte';
-	import GroupFrame from './GroupFrame.svelte';
-	import NodeShape from './NodeShape.svelte';
+	import { on } from 'svelte/events';
+	import { resolve } from '$app/paths';
+	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
+	import { metrics } from '#lib/diagram/theme.js';
+	import DiagramSvg from './DiagramSvg.svelte';
+
+	type ViewBox = { x: number; y: number; w: number; h: number };
 
 	let { diagram }: { diagram: DiagramSnapshot } = $props();
 
-	const MAX_ZOOM = 1.4;
+	const MAX_FIT_ZOOM = 1.4;
+	const MIN_ZOOM = 0.1;
+	const MAX_ZOOM = 6;
+	const MIDDLE_BUTTON = 1;
 
 	let clientWidth = $state(0);
 	let clientHeight = $state(0);
+	let svg = $state<SVGSVGElement>();
 
-	const viewBox = Tween.of(
+	const fitted = Tween.of(
 		() => {
 			const { width, height } = diagram.layout;
 			const contentW = width + 2 * metrics.margin;
 			const contentH = height + 2 * metrics.margin;
-			const w = Math.max(contentW, clientWidth / MAX_ZOOM);
-			const h = Math.max(contentH, clientHeight / MAX_ZOOM);
+			const w = Math.max(contentW, clientWidth / MAX_FIT_ZOOM);
+			const h = Math.max(contentH, clientHeight / MAX_FIT_ZOOM);
 
 			return { x: (width - w) / 2, y: (height - h) / 2, w, h };
 		},
 		{ duration: 450, easing: cubicOut }
 	);
 
-	const groupDepth = (group: DiagramGroup): number => {
-		const parent = diagram.scene.groups.find((g) => g.id === group.parent);
-		return parent ? groupDepth(parent) + 1 : 0;
-	};
+	// Once the user pans or zooms, new revisions stop re-fitting the view until they reset it.
+	let camera = $state<ViewBox | null>(null);
+	let panFrom = $state<{ x: number; y: number } | null>(null);
 
-	const groups = $derived(
-		diagram.scene.groups
-			.filter((g) => diagram.layout.groups[g.id])
-			.toSorted((a, b) => groupDepth(a) - groupDepth(b))
-	);
-	const edges = $derived(diagram.scene.edges.filter((e) => diagram.layout.edges[e.id]));
-	const nodes = $derived(diagram.scene.nodes.filter((n) => diagram.layout.nodes[n.id]));
+	const view = $derived(camera ?? fitted.current);
+
+	function zoom(event: WheelEvent) {
+		const ctm = svg?.getScreenCTM();
+		if (!ctm) return;
+
+		event.preventDefault();
+
+		const pixels = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
+		const factor = Math.min(
+			Math.max(Math.exp(-pixels * 0.002), MIN_ZOOM / ctm.a),
+			MAX_ZOOM / ctm.a
+		);
+		const anchor = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+
+		camera = {
+			x: anchor.x - (anchor.x - view.x) / factor,
+			y: anchor.y - (anchor.y - view.y) / factor,
+			w: view.w / factor,
+			h: view.h / factor
+		};
+	}
+
+	function startPan(event: PointerEvent) {
+		if (event.button !== MIDDLE_BUTTON) return;
+
+		event.preventDefault();
+		(event.currentTarget as Element).setPointerCapture(event.pointerId);
+		panFrom = { x: event.clientX, y: event.clientY };
+	}
+
+	function pan(event: PointerEvent) {
+		const scale = svg?.getScreenCTM()?.a;
+		if (!panFrom || !scale) return;
+
+		camera = {
+			...view,
+			x: view.x - (event.clientX - panFrom.x) / scale,
+			y: view.y - (event.clientY - panFrom.y) / scale
+		};
+		panFrom = { x: event.clientX, y: event.clientY };
+	}
+
+	function endPan() {
+		panFrom = null;
+	}
 </script>
 
-<div class="size-full" bind:clientWidth bind:clientHeight>
-	<svg
+<div
+	class={['size-full', panFrom && 'cursor-grabbing']}
+	bind:clientWidth
+	bind:clientHeight
+	{@attach (node) => on(node, 'wheel', zoom, { passive: false })}
+	onpointerdown={startPan}
+	onpointermove={pan}
+	onpointerup={endPan}
+	onpointercancel={endPan}
+	onmousedown={(event) => event.button === MIDDLE_BUTTON && event.preventDefault()}
+	role="presentation"
+>
+	<DiagramSvg
+		{diagram}
+		bind:element={svg}
 		class="size-full"
-		viewBox="{viewBox.current.x} {viewBox.current.y} {viewBox.current.w} {viewBox.current.h}"
-		role="img"
-		aria-label={diagram.title}
-	>
-		<defs>
-			<marker
-				id="arrow"
-				viewBox="0 0 10 10"
-				refX="8.5"
-				refY="5"
-				markerWidth="7"
-				markerHeight="7"
-				orient="auto-start-reverse"
-			>
-				<path d="M 1 1.5 L 9 5 L 1 8.5 Q 2.5 5 1 1.5 Z" fill={edgeColor} />
-			</marker>
-			<filter id="node-shadow" x="-20%" y="-20%" width="140%" height="160%">
-				<feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.06" />
-				<feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06" />
-			</filter>
-		</defs>
+		viewBox="{view.x} {view.y} {view.w} {view.h}"
+	/>
+</div>
 
-		{#each groups as group (group.id)}
-			<GroupFrame {group} box={diagram.layout.groups[group.id]} />
-		{/each}
-		{#each edges as edge (edge.id)}
-			<EdgePath {edge} route={diagram.layout.edges[edge.id]} />
-		{/each}
-		{#each nodes as node (node.id)}
-			<NodeShape {node} box={diagram.layout.nodes[node.id]} />
-		{/each}
-	</svg>
+<div class="absolute top-4 right-5 z-10 flex gap-2">
+	{#if camera}
+		<button
+			type="button"
+			class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50"
+			onclick={() => (camera = null)}
+		>
+			Fit to view
+		</button>
+	{/if}
+	<a
+		href="{resolve('/d/[key].svg', { key: diagram.key })}?revision={diagram.n}"
+		download="{diagram.key}.svg"
+		class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50"
+	>
+		Download SVG
+	</a>
 </div>
