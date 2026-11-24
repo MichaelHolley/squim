@@ -1,0 +1,139 @@
+import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js';
+import type { Layout, Point, Scene } from '#lib/diagram/schema.js';
+import { metrics, shapeInset, textBlock } from '#lib/diagram/theme.js';
+
+const elk = new ELK();
+
+function nodeSize(node: Scene['nodes'][number]) {
+	const text = textBlock(node.label, node.description);
+	const inset = shapeInset(node.shape);
+	const extraHeight = node.shape === 'cylinder' ? 2 * metrics.cylinderCap : 0;
+
+	return {
+		width: Math.round(Math.max(metrics.minNodeWidth, text.width * inset + 2 * metrics.padX)),
+		height: Math.round(text.height * inset + 2 * metrics.padY + extraHeight)
+	};
+}
+
+/** ELK places labels beside the edge; we draw them as pills sitting on the line instead. */
+function nearestOnPath(points: Point[], target: Point): Point {
+	let best = points[0];
+	let bestDistance = Infinity;
+
+	for (let i = 1; i < points.length; i++) {
+		const a = points[i - 1];
+		const b = points[i];
+		const dx = b.x - a.x;
+		const dy = b.y - a.y;
+		const lengthSq = dx * dx + dy * dy || 1;
+		const t = Math.max(0, Math.min(1, ((target.x - a.x) * dx + (target.y - a.y) * dy) / lengthSq));
+		const candidate = { x: a.x + t * dx, y: a.y + t * dy };
+		const distance = Math.hypot(candidate.x - target.x, candidate.y - target.y);
+
+		if (distance < bestDistance) {
+			best = candidate;
+			bestDistance = distance;
+		}
+	}
+
+	return best;
+}
+
+export async function layoutScene(scene: Scene): Promise<Layout> {
+	const elkNodes = new Map<string, ElkNode>();
+	const root: ElkNode = {
+		id: '__root',
+		layoutOptions: {
+			'elk.algorithm': 'layered',
+			'elk.direction': scene.direction,
+			'elk.edgeRouting': 'ORTHOGONAL',
+			'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+			'elk.layered.spacing.nodeNodeBetweenLayers': '72',
+			'elk.spacing.nodeNode': '40',
+			'elk.spacing.edgeNode': '24',
+			'elk.spacing.edgeEdge': '16',
+			'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+			'elk.edgeLabels.placement': 'CENTER',
+			'elk.json.shapeCoords': 'ROOT',
+			'elk.json.edgeCoords': 'ROOT'
+		},
+		children: [],
+		edges: []
+	};
+
+	for (const group of scene.groups) {
+		elkNodes.set(group.id, {
+			id: group.id,
+			children: [],
+			layoutOptions: {
+				'elk.padding': `[top=${metrics.groupTitleHeight + metrics.groupPad},left=${metrics.groupPad},bottom=${metrics.groupPad},right=${metrics.groupPad}]`,
+				'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+				'elk.nodeSize.minimum': `(${group.label.length * metrics.labelCharWidth + 4 * metrics.groupPad}, 80)`
+			}
+		});
+	}
+	for (const node of scene.nodes) {
+		elkNodes.set(node.id, { id: node.id, ...nodeSize(node) });
+	}
+
+	for (const item of [...scene.groups, ...scene.nodes]) {
+		const container = (item.parent && elkNodes.get(item.parent)) || root;
+		container.children!.push(elkNodes.get(item.id)!);
+	}
+
+	root.edges = scene.edges.map((edge): ElkExtendedEdge => ({
+		id: edge.id,
+		sources: [edge.from],
+		targets: [edge.to],
+		labels: edge.label
+			? [
+					{
+						text: edge.label,
+						width: edge.label.length * metrics.edgeLabelCharWidth + 16,
+						height: metrics.edgeLabelSize + 10
+					}
+				]
+			: []
+	}));
+
+	const result = await elk.layout(root);
+	const layout: Layout = {
+		width: result.width ?? 0,
+		height: result.height ?? 0,
+		nodes: {},
+		groups: {},
+		edges: {}
+	};
+
+	const groupIds = new Set(scene.groups.map((g) => g.id));
+	const visit = (n: ElkNode) => {
+		for (const child of n.children ?? []) {
+			const box = { x: child.x ?? 0, y: child.y ?? 0, w: child.width ?? 0, h: child.height ?? 0 };
+			if (groupIds.has(child.id)) {
+				layout.groups[child.id] = box;
+			} else {
+				layout.nodes[child.id] = box;
+			}
+			visit(child);
+		}
+		for (const edge of (n.edges ?? []) as ElkExtendedEdge[]) {
+			const section = edge.sections?.[0];
+			if (!section) continue;
+
+			const label = edge.labels?.[0];
+			const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+			layout.edges[edge.id] = {
+				points,
+				labelPos: label
+					? nearestOnPath(points, {
+							x: (label.x ?? 0) + (label.width ?? 0) / 2,
+							y: (label.y ?? 0) + (label.height ?? 0) / 2
+						})
+					: undefined
+			};
+		}
+	};
+	visit(result);
+
+	return layout;
+}

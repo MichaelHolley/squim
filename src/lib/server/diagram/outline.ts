@@ -1,0 +1,60 @@
+import type {
+	Diagram,
+	DiagramEdge,
+	DiagramGroup,
+	DiagramNode,
+	Revision
+} from '#lib/diagram/schema.js';
+
+function describeNode(node: DiagramNode) {
+	const style = [node.shape !== 'rect' && node.shape, node.tone !== 'neutral' && node.tone]
+		.filter(Boolean)
+		.join(', ');
+	const description = node.description ? ` — ${node.description}` : '';
+
+	return `${node.id}: "${node.label}"${style ? ` [${style}]` : ''}${description}`;
+}
+
+function describeEdge(edge: DiagramEdge) {
+	const label = edge.label ? ` "${edge.label}"` : '';
+	const style = [
+		edge.style !== 'solid' && edge.style,
+		edge.arrow !== 'end' && `arrow ${edge.arrow}`
+	]
+		.filter(Boolean)
+		.join(', ');
+
+	return `${edge.id}: ${edge.from} -> ${edge.to}${label}${style ? ` [${style}]` : ''}`;
+}
+
+export function toOutline(diagram: Diagram, revision: Revision): string {
+	const { scene } = revision;
+	const lines = [
+		`# ${scene.title}`,
+		`key: ${diagram.key} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
+		''
+	];
+
+	const writeChildren = (parent: string | undefined, depth: number) => {
+		const indent = '  '.repeat(depth);
+
+		for (const group of scene.groups.filter((g: DiagramGroup) => g.parent === parent)) {
+			lines.push(
+				`${indent}group ${group.id}: "${group.label}"${group.tone !== 'neutral' ? ` [${group.tone}]` : ''}`
+			);
+			writeChildren(group.id, depth + 1);
+		}
+		for (const node of scene.nodes.filter((n) => n.parent === parent)) {
+			lines.push(`${indent}${describeNode(node)}`);
+		}
+	};
+
+	lines.push('## Elements');
+	writeChildren(undefined, 0);
+
+	if (scene.edges.length) {
+		lines.push('', '## Edges', ...scene.edges.map(describeEdge));
+	}
+
+	return lines.join('\n');
+}

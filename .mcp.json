@@ -3,6 +3,10 @@
 		"svelte": {
 			"type": "http",
 			"url": "https://mcp.svelte.dev/mcp"
+		},
+		"squim": {
+			"type": "http",
+			"url": "http://localhost:5173/mcp"
 		}
 	}
 }
