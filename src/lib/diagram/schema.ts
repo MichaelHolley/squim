@@ -27,6 +27,11 @@ export const idSchema = z
 const labelSchema = z.string().min(1).max(120).describe('Short name, 1-4 words');
 const descriptionSchema = z.string().max(240).describe('Detail shown under the label');
 const edgeLabelSchema = z.string().max(60).describe('A verb or protocol, 1-3 words');
+const endpointLabelSchema = z.string().min(1).max(30);
+const startLabelDescription =
+	'Text beside the line where it leaves "from", e.g. a cardinality ("1", "0..*") or role';
+const endLabelDescription =
+	'Text beside the line where it reaches "to", e.g. a cardinality ("1", "0..*") or role';
 const titleSchema = z.string().min(1).max(120).describe('Diagram title');
 const nodeParentSchema = idSchema.describe('Id of the group the node sits in');
 const groupParentSchema = idSchema.describe('Id of the enclosing group, for nesting');
@@ -63,6 +68,8 @@ export const edgeSchema = z.object({
 	from: fromSchema,
 	to: toSchema,
 	label: edgeLabelSchema.optional(),
+	startLabel: endpointLabelSchema.describe(startLabelDescription).optional(),
+	endLabel: endpointLabelSchema.describe(endLabelDescription).optional(),
 	style: edgeStyleSchema.default('solid'),
 	arrow: arrowSchema.default('end'),
 	reverseLayout: reverseLayoutSchema.optional()
@@ -109,6 +116,10 @@ const edgePatchSchema = z
 		from: fromSchema,
 		to: toSchema,
 		label: edgeLabelSchema.nullable().describe('A verb or protocol, 1-3 words; null removes it'),
+		startLabel: endpointLabelSchema
+			.nullable()
+			.describe(`${startLabelDescription}; null removes it`),
+		endLabel: endpointLabelSchema.nullable().describe(`${endLabelDescription}; null removes it`),
 		style: edgeStyleSchema,
 		arrow: arrowSchema,
 		reverseLayout: reverseLayoutSchema
@@ -149,7 +160,10 @@ export type Layout = {
 	height: number;
 	nodes: Record<string, Box>;
 	groups: Record<string, Box>;
-	edges: Record<string, { points: Point[]; labelPos?: Point }>;
+	edges: Record<
+		string,
+		{ points: Point[]; labelPos?: Point; startLabelPos?: Point; endLabelPos?: Point }
+	>;
 };
 
 export type Revision = {

@@ -29,7 +29,7 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 | `diagram_edit`   | Apply a batch of operations on top of a known revision              |
 | `diagram_export` | Render a diagram as a standalone SVG, with its download URL         |
 
-Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`, `cylinder`, `note`), **groups** (which can be nested) and **edges** (optional label, solid or dashed, arrow at the end, both ends or neither). There are six tones: `neutral`, `blue`, `green`, `amber`, `rose` and `violet`. Layout is always automatic, left to right or top to bottom. To steer it, an edge can be laid out reversed, which puts its target earlier in the flow without changing what the edge means.
+Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`, `cylinder`, `note`), **groups** (which can be nested) and **edges** (optional label, optional labels at the start and end such as cardinalities, solid or dashed, arrow at the end, both ends or neither). There are six tones: `neutral`, `blue`, `green`, `amber`, `rose` and `violet`. Layout is always automatic, left to right or top to bottom. To steer it, an edge can be laid out reversed, which puts its target earlier in the flow without changing what the edge means.
 
 ## Getting started
 

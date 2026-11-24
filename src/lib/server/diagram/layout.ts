@@ -1,4 +1,4 @@
-import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js';
+import ELK, { type ElkExtendedEdge, type ElkLabel, type ElkNode } from 'elkjs/lib/elk.bundled.js';
 import type { Layout, Point, Scene } from '#lib/diagram/schema.js';
 import { metrics, shapeInset, textBlock } from '#lib/diagram/theme.js';
 
@@ -37,6 +37,23 @@ function nearestOnPath(points: Point[], target: Point): Point {
 	}
 
 	return best;
+}
+
+function endpointLabel(
+	edgeId: string,
+	role: 'start' | 'end',
+	text: string,
+	flipped: boolean
+): ElkLabel {
+	const atElkTarget = (role === 'end') !== flipped;
+
+	return {
+		id: `${edgeId}:${role}`,
+		text,
+		width: text.length * metrics.edgeLabelCharWidth + 4,
+		height: metrics.edgeLabelSize + 4,
+		layoutOptions: { 'elk.edgeLabels.placement': atElkTarget ? 'HEAD' : 'TAIL' }
+	};
 }
 
 type LayoutEdge = { id: string; from: string; to: string };
@@ -126,20 +143,28 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 	}
 
 	const flippedEdges = findFlippedEdges(scene);
-	root.edges = scene.edges.map((edge): ElkExtendedEdge => ({
-		id: edge.id,
-		sources: [flippedEdges.has(edge.id) ? edge.to : edge.from],
-		targets: [flippedEdges.has(edge.id) ? edge.from : edge.to],
-		labels: edge.label
-			? [
-					{
-						text: edge.label,
-						width: edge.label.length * metrics.edgeLabelCharWidth + 16,
-						height: metrics.edgeLabelSize + 10
-					}
-				]
-			: []
-	}));
+	root.edges = scene.edges.map((edge): ElkExtendedEdge => {
+		const flipped = flippedEdges.has(edge.id);
+		const labels: ElkLabel[] = [];
+
+		if (edge.label) {
+			labels.push({
+				id: `${edge.id}:center`,
+				text: edge.label,
+				width: edge.label.length * metrics.edgeLabelCharWidth + 16,
+				height: metrics.edgeLabelSize + 10
+			});
+		}
+		if (edge.startLabel) labels.push(endpointLabel(edge.id, 'start', edge.startLabel, flipped));
+		if (edge.endLabel) labels.push(endpointLabel(edge.id, 'end', edge.endLabel, flipped));
+
+		return {
+			id: edge.id,
+			sources: [flipped ? edge.to : edge.from],
+			targets: [flipped ? edge.from : edge.to],
+			labels
+		};
+	});
 
 	const result = await elk.layout(root);
 	const layout: Layout = {
@@ -165,18 +190,25 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 			const section = edge.sections?.[0];
 			if (!section) continue;
 
-			const label = edge.labels?.[0];
 			const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
 			if (flippedEdges.has(edge.id)) points.reverse();
 
-			layout.edges[edge.id] = {
-				points,
-				labelPos: label
-					? nearestOnPath(points, {
+			const labelCenter = (role: 'center' | 'start' | 'end') => {
+				const label = edge.labels?.find((l) => l.id === `${edge.id}:${role}`);
+				return label
+					? {
 							x: (label.x ?? 0) + (label.width ?? 0) / 2,
 							y: (label.y ?? 0) + (label.height ?? 0) / 2
-						})
-					: undefined
+						}
+					: undefined;
+			};
+			const center = labelCenter('center');
+
+			layout.edges[edge.id] = {
+				points,
+				labelPos: center && nearestOnPath(points, center),
+				startLabelPos: labelCenter('start'),
+				endLabelPos: labelCenter('end')
 			};
 		}
 	};

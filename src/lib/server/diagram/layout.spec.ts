@@ -84,6 +84,40 @@ describe('layoutScene', () => {
 		expect(points.at(-1)!.x).toBe(orchestrator.x + orchestrator.w);
 	});
 
+	it('places start and end labels at their own ends, also on reversed edges', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Ownership',
+			nodes: [
+				{ id: 'user', label: 'User' },
+				{ id: 'order', label: 'Order' }
+			],
+			edges: [
+				{ id: 'places', from: 'user', to: 'order', startLabel: '1', endLabel: '0..*' },
+				{
+					id: 'placed-by',
+					from: 'order',
+					to: 'user',
+					startLabel: '0..*',
+					endLabel: '1',
+					reverseLayout: true
+				}
+			]
+		});
+
+		const layout = await layoutScene(scene);
+		const { user, order } = layout.nodes;
+
+		for (const edge of [layout.edges.places, layout.edges['placed-by']]) {
+			const [start, end] = [edge.points[0], edge.points.at(-1)!];
+			const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+				Math.hypot(a.x - b.x, a.y - b.y);
+
+			expect(distance(edge.startLabelPos!, start)).toBeLessThan(distance(edge.startLabelPos!, end));
+			expect(distance(edge.endLabelPos!, end)).toBeLessThan(distance(edge.endLabelPos!, start));
+		}
+		expect(order.x).toBeGreaterThan(user.x + user.w);
+	});
+
 	it('flows in the scene direction', async () => {
 		const flow = (direction: 'RIGHT' | 'DOWN') =>
 			layoutScene(

@@ -43,7 +43,7 @@ Id     = string matching /^[a-z0-9][a-z0-9_-]*$/i, max 64
 Node   = { id: Id, label: string(max 120), description?: string(max 240),
            shape: Shape = 'rect', tone: Tone = 'neutral', parent?: Id }
 Group  = { id: Id, label: string, tone: Tone = 'neutral', parent?: Id }
-Edge   = { id: Id, from: Id, to: Id, label?: string(max 60),
+Edge   = { id: Id, from: Id, to: Id, label?: string(max 60), startLabel?: string(max 30), endLabel?: string(max 30),
            style: 'solid' | 'dashed' = 'solid', arrow: 'end' | 'both' | 'none' = 'end', reverseLayout?: boolean }
 Scene  = { title: string, direction: 'RIGHT' | 'DOWN' = 'RIGHT',
            nodes: Node[], groups: Group[] = [], edges: Edge[] = [] }
@@ -64,7 +64,7 @@ Op = discriminated union on `op`:
 Layout = { width, height,
            nodes:  Record<Id, { x, y, w, h }>,      // absolute coordinates
            groups: Record<Id, { x, y, w, h }>,
-           edges:  Record<Id, { points: {x,y}[], labelPos?: {x,y} }> }
+           edges:  Record<Id, { points: {x,y}[], labelPos?: {x,y}, startLabelPos?: {x,y}, endLabelPos?: {x,y} }> }
 
 Revision = { n: number, at: string, message: string, scene: Scene, layout: Layout }
 Diagram  = { key: Id, createdAt: string, revisions: Revision[] }

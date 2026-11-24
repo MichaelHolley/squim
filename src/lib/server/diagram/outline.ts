@@ -18,6 +18,8 @@ function describeNode(node: DiagramNode) {
 function describeEdge(edge: DiagramEdge) {
 	const label = edge.label ? ` "${edge.label}"` : '';
 	const style = [
+		edge.startLabel && `start "${edge.startLabel}"`,
+		edge.endLabel && `end "${edge.endLabel}"`,
 		edge.style !== 'solid' && edge.style,
 		edge.arrow !== 'end' && `arrow ${edge.arrow}`,
 		edge.reverseLayout && 'reverse layout'
