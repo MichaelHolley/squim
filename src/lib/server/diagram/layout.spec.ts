@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { sceneSchema, type Box } from '#lib/diagram/schema.js';
+import { layoutScene } from './layout.ts';
+
+const contains = (outer: Box, inner: Box) =>
+	inner.x >= outer.x &&
+	inner.y >= outer.y &&
+	inner.x + inner.w <= outer.x + outer.w &&
+	inner.y + inner.h <= outer.y + outer.h;
+
+describe('layoutScene', () => {
+	it('places nested elements inside their groups, in canvas coordinates', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Nested',
+			groups: [
+				{ id: 'outer', label: 'Outer' },
+				{ id: 'inner', label: 'Inner', parent: 'outer' }
+			],
+			nodes: [
+				{ id: 'client', label: 'Client' },
+				{ id: 'api', label: 'API', parent: 'outer' },
+				{ id: 'db', label: 'DB', shape: 'cylinder', parent: 'inner' }
+			],
+			edges: [
+				{ id: 'client-api', from: 'client', to: 'api', label: 'calls' },
+				{ id: 'api-db', from: 'api', to: 'db' }
+			]
+		});
+
+		const layout = await layoutScene(scene);
+
+		expect(Object.keys(layout.nodes).sort()).toEqual(['api', 'client', 'db']);
+		expect(Object.keys(layout.groups).sort()).toEqual(['inner', 'outer']);
+		expect(Object.keys(layout.edges).sort()).toEqual(['api-db', 'client-api']);
+
+		expect(contains(layout.groups.outer, layout.groups.inner)).toBe(true);
+		expect(contains(layout.groups.outer, layout.nodes.api)).toBe(true);
+		expect(contains(layout.groups.inner, layout.nodes.db)).toBe(true);
+		expect(contains(layout.groups.outer, layout.nodes.client)).toBe(false);
+	});
+
+	it('flows in the scene direction', async () => {
+		const flow = (direction: 'RIGHT' | 'DOWN') =>
+			layoutScene(
+				sceneSchema.parse({
+					title: 'Flow',
+					direction,
+					nodes: [
+						{ id: 'a', label: 'A' },
+						{ id: 'b', label: 'B' }
+					],
+					edges: [{ id: 'a-b', from: 'a', to: 'b' }]
+				})
+			);
+
+		const right = await flow('RIGHT');
+		const down = await flow('DOWN');
+
+		expect(right.nodes.b.x).toBeGreaterThan(right.nodes.a.x + right.nodes.a.w);
+		expect(down.nodes.b.y).toBeGreaterThan(down.nodes.a.y + down.nodes.a.h);
+	});
+});

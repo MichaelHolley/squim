@@ -35,7 +35,10 @@ Validate your changes with `pnpm run check`.
 
 ## Testing
 
-This is a template for vibe projects - you must not write any tests.
+Run `pnpm run test`.
+
+- Test core behaviour whose breakage would break what squim is for: data integrity, the agent-facing contract, and invariants the design relies on.
+- Don't test visual details, UI interactions, framework or library behaviour, or anything just because it's testable. No smoke tests.
 
 ## Documentation
 
