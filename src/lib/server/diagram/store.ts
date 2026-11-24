@@ -83,6 +83,23 @@ export function getSnapshot(key: string | undefined, n?: number): DiagramSnapsho
 	};
 }
 
+export type DiagramSummary = DiagramSnapshot & { at: string; revisionCount: number };
+
+export function listSummaries(): DiagramSummary[] {
+	return listDiagrams().map((diagram) => {
+		const { key, n, title, scene, layout } = getSnapshot(diagram.key)!;
+		return {
+			key,
+			n,
+			title,
+			scene,
+			layout,
+			at: latestRevision(diagram).at,
+			revisionCount: diagram.revisions.length
+		};
+	});
+}
+
 export function getLatestKey(): string | undefined {
 	return state.latestKey;
 }
