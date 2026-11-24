@@ -1,3 +1,16 @@
+## Codebase
+
+Squim is a diagram canvas that agents draw on through MCP. The browser shows every saved revision live. It runs as one long-running Node process (`adapter-node`), which the in-memory store and live queries depend on. There's no auth yet.
+
+Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) → ops applied and validated → ELK layout on the server → append-only revision in the store → `query.live` (`#lib/diagram.remote.ts`) → SVG canvas (`#lib/components/canvas/`).
+
+- `#lib/diagram/schema.ts` is the single source of truth for the scene, ops and layout types, and for the MCP tool input schemas.
+- Patch schemas deliberately have no `.default()`: defaults would overwrite fields the caller didn't send. `null` in a patch removes an optional field.
+- `#lib/diagram/theme.ts` metrics feed both the server size estimate and the drawing; change them together, or text overflows its node.
+- The store lives on `globalThis` (so it survives HMR) and is saved to `.data/diagrams.json`. Delete that file to reset.
+- `#lib` imports use the `.js` extension (`#lib/diagram/schema.js`).
+- Design decisions and next steps: `docs/plan-canvas-poc.md`.
+
 ## Project Configuration
 
 - SvelteKit using runes, remote-functions
@@ -30,6 +43,7 @@ This is a template for vibe projects - you must not write any tests.
 - A comment that restates the function name, parameters, or return type is worthless — delete it. Well-named identifiers are the documentation.
 - Never add a comment just because a function is public or exported.
 - When a comment truly is warranted, prefer explaining _why_ over _what_, use JSDoc syntax, and keep it short and concise.
+- `README.md` is the product's landing page: what squim is, why it's different, how to get started. When a change alters any of these (a new tool, capability or setup step), update the README in the same change so it describes the current product. Keep it a timeless description of what squim does today, not a log of changes.
 
 ---
 
