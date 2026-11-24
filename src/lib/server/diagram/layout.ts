@@ -39,6 +39,40 @@ function nearestOnPath(points: Point[], target: Point): Point {
 	return best;
 }
 
+/**
+ * Edges that close a cycle, found by depth-first search in declaration order.
+ * ELK routes such edges out of the far side of every enclosing group and back around;
+ * laying them out reversed keeps them short, so earlier-declared nodes lead the flow.
+ */
+function findBackEdges(scene: Scene): Set<string> {
+	const outgoing = new Map<string, Scene['edges']>();
+	for (const edge of scene.edges) {
+		outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
+	}
+
+	const backEdges = new Set<string>();
+	const onPath = new Set<string>();
+	const visited = new Set<string>();
+
+	const visit = (nodeId: string) => {
+		visited.add(nodeId);
+		onPath.add(nodeId);
+
+		for (const edge of outgoing.get(nodeId) ?? []) {
+			if (onPath.has(edge.to)) backEdges.add(edge.id);
+			else if (!visited.has(edge.to)) visit(edge.to);
+		}
+
+		onPath.delete(nodeId);
+	};
+
+	for (const node of scene.nodes) {
+		if (!visited.has(node.id)) visit(node.id);
+	}
+
+	return backEdges;
+}
+
 export async function layoutScene(scene: Scene): Promise<Layout> {
 	const elkNodes = new Map<string, ElkNode>();
 	const root: ElkNode = {
@@ -81,10 +115,11 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 		container.children!.push(elkNodes.get(item.id)!);
 	}
 
+	const backEdges = findBackEdges(scene);
 	root.edges = scene.edges.map((edge): ElkExtendedEdge => ({
 		id: edge.id,
-		sources: [edge.from],
-		targets: [edge.to],
+		sources: [backEdges.has(edge.id) ? edge.to : edge.from],
+		targets: [backEdges.has(edge.id) ? edge.from : edge.to],
 		labels: edge.label
 			? [
 					{
@@ -122,6 +157,8 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 
 			const label = edge.labels?.[0];
 			const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+			if (backEdges.has(edge.id)) points.reverse();
+
 			layout.edges[edge.id] = {
 				points,
 				labelPos: label

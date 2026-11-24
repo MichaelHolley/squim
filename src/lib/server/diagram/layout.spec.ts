@@ -39,6 +39,32 @@ describe('layoutScene', () => {
 		expect(contains(layout.groups.outer, layout.nodes.client)).toBe(false);
 	});
 
+	it('routes an edge closing a cycle directly back, starting at its source', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Webhook',
+			groups: [{ id: 'cluster', label: 'Cluster' }],
+			nodes: [
+				{ id: 'client', label: 'Client' },
+				{ id: 'api', label: 'API', parent: 'cluster' },
+				{ id: 'worker', label: 'Worker', parent: 'cluster' }
+			],
+			edges: [
+				{ id: 'request', from: 'client', to: 'api' },
+				{ id: 'job', from: 'api', to: 'worker' },
+				{ id: 'webhook', from: 'api', to: 'client' }
+			]
+		});
+
+		const layout = await layoutScene(scene);
+		const { client, api } = layout.nodes;
+		const points = layout.edges.webhook.points;
+
+		expect(api.x).toBeGreaterThan(client.x + client.w);
+		expect(points[0].x).toBe(api.x);
+		expect(points.at(-1)!.x).toBe(client.x + client.w);
+		expect(Math.max(...points.map((p) => p.x))).toBeLessThanOrEqual(api.x);
+	});
+
 	it('flows in the scene direction', async () => {
 		const flow = (direction: 'RIGHT' | 'DOWN') =>
 			layoutScene(

@@ -37,9 +37,7 @@ const edgeStyleSchema = z
 	.describe('dashed for optional, async or planned connections');
 const arrowSchema = z
 	.enum(['end', 'start', 'both', 'none'])
-	.describe(
-		'Which ends get an arrowhead. Layout places "to" after "from" in the scene direction; use start to keep that placement while pointing the arrow at "from"'
-	);
+	.describe('Which ends get an arrowhead; start points the arrow at "from"');
 
 export const nodeSchema = z.object({
 	id: idSchema.describe('Unique node id, referenced by edges'),
@@ -69,7 +67,10 @@ export const edgeSchema = z.object({
 export const sceneSchema = z.object({
 	title: titleSchema,
 	direction: directionSchema.default('RIGHT'),
-	nodes: z.array(nodeSchema).default([]),
+	nodes: z
+		.array(nodeSchema)
+		.default([])
+		.describe('When edges form a cycle, nodes declared earlier come first in the flow'),
 	groups: z.array(groupSchema).default([]).describe('Boxes around related nodes; groups can nest'),
 	edges: z.array(edgeSchema).default([])
 });
