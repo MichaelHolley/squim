@@ -99,16 +99,20 @@
 					x={w / 2}
 					dy={i === 0 ? 0 : metrics.labelLineHeight}
 					font-size={metrics.labelSize}
-					font-weight="550">{line}</tspan
+					font-weight="550"
 				>
+					{line}
+				</tspan>
 			{/each}
 			{#each text.descLines as line, i (i)}
 				<tspan
 					x={w / 2}
 					dy={i === 0 ? metrics.labelLineHeight + 2 : metrics.descLineHeight}
 					font-size={metrics.descSize}
-					fill-opacity="0.65">{line}</tspan
+					fill-opacity="0.65"
 				>
+					{line}
+				</tspan>
 			{/each}
 		</text>
 	</g>
