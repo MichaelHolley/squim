@@ -44,7 +44,7 @@ Node   = { id: Id, label: string(max 120), description?: string(max 240),
            shape: Shape = 'rect', tone: Tone = 'neutral', parent?: Id }
 Group  = { id: Id, label: string, tone: Tone = 'neutral', parent?: Id }
 Edge   = { id: Id, from: Id, to: Id, label?: string(max 60),
-           style: 'solid' | 'dashed' = 'solid', arrow: 'end' | 'start' | 'both' | 'none' = 'end' }
+           style: 'solid' | 'dashed' = 'solid', arrow: 'end' | 'both' | 'none' = 'end', reverseLayout?: boolean }
 Scene  = { title: string, direction: 'RIGHT' | 'DOWN' = 'RIGHT',
            nodes: Node[], groups: Group[] = [], edges: Edge[] = [] }
 

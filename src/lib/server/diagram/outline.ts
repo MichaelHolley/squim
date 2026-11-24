@@ -19,7 +19,8 @@ function describeEdge(edge: DiagramEdge) {
 	const label = edge.label ? ` "${edge.label}"` : '';
 	const style = [
 		edge.style !== 'solid' && edge.style,
-		edge.arrow !== 'end' && `arrow ${edge.arrow}`
+		edge.arrow !== 'end' && `arrow ${edge.arrow}`,
+		edge.reverseLayout && 'reverse layout'
 	]
 		.filter(Boolean)
 		.join(', ');

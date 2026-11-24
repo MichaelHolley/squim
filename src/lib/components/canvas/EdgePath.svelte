@@ -30,8 +30,8 @@
 		stroke-width="1.5"
 		stroke-dasharray={edge.style === 'dashed' ? '6 5' : undefined}
 		stroke-linecap="round"
-		marker-end={edge.arrow === 'end' || edge.arrow === 'both' ? 'url(#arrow)' : undefined}
-		marker-start={edge.arrow === 'start' || edge.arrow === 'both' ? 'url(#arrow)' : undefined}
+		marker-end={edge.arrow === 'none' ? undefined : 'url(#arrow)'}
+		marker-start={edge.arrow === 'both' ? 'url(#arrow)' : undefined}
 	/>
 
 	{#if edge.label && route.labelPos}

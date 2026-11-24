@@ -35,9 +35,12 @@ const toSchema = idSchema.describe('Target node id. Edges connect nodes, not gro
 const edgeStyleSchema = z
 	.enum(['solid', 'dashed'])
 	.describe('dashed for optional, async or planned connections');
-const arrowSchema = z
-	.enum(['end', 'start', 'both', 'none'])
-	.describe('Which ends get an arrowhead; start points the arrow at "from"');
+const arrowSchema = z.enum(['end', 'both', 'none']).describe('Which ends get an arrowhead');
+const reverseLayoutSchema = z
+	.boolean()
+	.describe(
+		'Lay the edge out as if it ran from "to" to "from", placing "to" earlier in the flow. Meaning and arrow stay unchanged'
+	);
 
 export const nodeSchema = z.object({
 	id: idSchema.describe('Unique node id, referenced by edges'),
@@ -61,7 +64,8 @@ export const edgeSchema = z.object({
 	to: toSchema,
 	label: edgeLabelSchema.optional(),
 	style: edgeStyleSchema.default('solid'),
-	arrow: arrowSchema.default('end')
+	arrow: arrowSchema.default('end'),
+	reverseLayout: reverseLayoutSchema.optional()
 });
 
 export const sceneSchema = z.object({
@@ -106,7 +110,8 @@ const edgePatchSchema = z
 		to: toSchema,
 		label: edgeLabelSchema.nullable().describe('A verb or protocol, 1-3 words; null removes it'),
 		style: edgeStyleSchema,
-		arrow: arrowSchema
+		arrow: arrowSchema,
+		reverseLayout: reverseLayoutSchema
 	})
 	.partial();
 

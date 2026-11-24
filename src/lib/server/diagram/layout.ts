@@ -39,14 +39,20 @@ function nearestOnPath(points: Point[], target: Point): Point {
 	return best;
 }
 
+type LayoutEdge = { id: string; from: string; to: string };
+
 /**
- * Edges that close a cycle, found by depth-first search in declaration order.
- * ELK routes such edges out of the far side of every enclosing group and back around;
- * laying them out reversed keeps them short, so earlier-declared nodes lead the flow.
+ * Ids of edges ELK should lay out from "to" to "from": those with reverseLayout, then any that
+ * still close a cycle (found depth-first in declaration order). ELK routes cycle-closing edges
+ * around every enclosing group; reversing them keeps them short.
  */
-function findBackEdges(scene: Scene): Set<string> {
-	const outgoing = new Map<string, Scene['edges']>();
-	for (const edge of scene.edges) {
+function findFlippedEdges(scene: Scene): Set<string> {
+	const hinted = scene.edges.map((edge): LayoutEdge =>
+		edge.reverseLayout ? { id: edge.id, from: edge.to, to: edge.from } : edge
+	);
+
+	const outgoing = new Map<string, LayoutEdge[]>();
+	for (const edge of hinted) {
 		outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
 	}
 
@@ -70,7 +76,11 @@ function findBackEdges(scene: Scene): Set<string> {
 		if (!visited.has(node.id)) visit(node.id);
 	}
 
-	return backEdges;
+	return new Set(
+		scene.edges
+			.filter((edge) => Boolean(edge.reverseLayout) !== backEdges.has(edge.id))
+			.map((edge) => edge.id)
+	);
 }
 
 export async function layoutScene(scene: Scene): Promise<Layout> {
@@ -115,11 +125,11 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 		container.children!.push(elkNodes.get(item.id)!);
 	}
 
-	const backEdges = findBackEdges(scene);
+	const flippedEdges = findFlippedEdges(scene);
 	root.edges = scene.edges.map((edge): ElkExtendedEdge => ({
 		id: edge.id,
-		sources: [backEdges.has(edge.id) ? edge.to : edge.from],
-		targets: [backEdges.has(edge.id) ? edge.from : edge.to],
+		sources: [flippedEdges.has(edge.id) ? edge.to : edge.from],
+		targets: [flippedEdges.has(edge.id) ? edge.from : edge.to],
 		labels: edge.label
 			? [
 					{
@@ -157,7 +167,7 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 
 			const label = edge.labels?.[0];
 			const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
-			if (backEdges.has(edge.id)) points.reverse();
+			if (flippedEdges.has(edge.id)) points.reverse();
 
 			layout.edges[edge.id] = {
 				points,

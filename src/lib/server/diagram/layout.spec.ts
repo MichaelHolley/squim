@@ -65,6 +65,25 @@ describe('layoutScene', () => {
 		expect(Math.max(...points.map((p) => p.x))).toBeLessThanOrEqual(api.x);
 	});
 
+	it('places the target of a reverseLayout edge first, keeping the route from source to target', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Lease',
+			nodes: [
+				{ id: 'orchestrator', label: 'Orchestrator' },
+				{ id: 'worker', label: 'Worker' }
+			],
+			edges: [{ id: 'lease', from: 'worker', to: 'orchestrator', reverseLayout: true }]
+		});
+
+		const layout = await layoutScene(scene);
+		const { orchestrator, worker } = layout.nodes;
+		const points = layout.edges.lease.points;
+
+		expect(worker.x).toBeGreaterThan(orchestrator.x + orchestrator.w);
+		expect(points[0].x).toBe(worker.x);
+		expect(points.at(-1)!.x).toBe(orchestrator.x + orchestrator.w);
+	});
+
 	it('flows in the scene direction', async () => {
 		const flow = (direction: 'RIGHT' | 'DOWN') =>
 			layoutScene(
