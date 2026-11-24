@@ -17,15 +17,13 @@ const instructions = `Squim is a live diagram canvas. Every saved revision appea
 
 Loop: diagram_find to reuse an existing diagram the user means → diagram_create only if nothing fits → diagram_get, then diagram_edit with baseRevision.
 
-Layout is automatic: never think about coordinates. Describe structure, and pick meaning-carrying styles:
-- shape: rect (component/service, default), pill (start/end, external actor), ellipse (state/concept), diamond (decision), cylinder (database/queue/storage), note (annotation)
-- tone: neutral, blue, green, amber, rose, violet. Use tone for meaning (e.g. one per domain or layer), at most 3-4 per diagram; keep most nodes neutral.
-- groups: put related nodes in a group (set node.parent to the group id); groups can nest.
-- Keep labels short (1-4 words); put detail in description. Edge labels: a verb or protocol, 1-3 words.
-- direction: RIGHT for pipelines/architecture, DOWN for hierarchies and flowcharts.`;
+Layout is automatic: never think about coordinates. Describe structure (nodes, nested groups, edges) and pick shapes, tones and styles for their meaning; the tool schemas describe each option.`;
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
 const failure = (value: string) => ({ ...text(value), isError: true });
+
+const keySchema = idSchema.describe('Diagram slug, e.g. "payments-architecture"');
+const revisionSchema = z.number().int().positive();
 
 const formatIssues = (issues: DiagramIssue[]) =>
 	issues
@@ -56,7 +54,12 @@ export function createMcpServer(origin: string): McpServer {
 			title: 'Find diagrams',
 			description:
 				'List diagrams, most recently edited first. Optional query matches key or title, ignoring case.',
-			inputSchema: { query: z.string().optional() }
+			inputSchema: {
+				query: z
+					.string()
+					.optional()
+					.describe('Text to match against key or title; omit to list all')
+			}
 		},
 		({ query }) => {
 			const found = listDiagrams(query);
@@ -78,9 +81,9 @@ export function createMcpServer(origin: string): McpServer {
 		{
 			title: 'Create diagram',
 			description:
-				'Create a new diagram from a full scene. key is a stable, unique slug like "payments-architecture". Retrying with the same key and scene is safe. Returns the outline and the live canvas URL — share the URL with the user.',
+				'Create a new diagram from a full scene. Retrying with the same key and scene is safe. Returns the outline and the live canvas URL — share the URL with the user.',
 			inputSchema: {
-				key: idSchema,
+				key: keySchema.describe('Stable, unique diagram slug, e.g. "payments-architecture"'),
 				message: z.string().max(200).describe('One-line description of this revision'),
 				scene: sceneSchema
 			}
@@ -100,8 +103,8 @@ export function createMcpServer(origin: string): McpServer {
 			description:
 				'Read a diagram as an outline: header with the current revision, groups with their nested nodes, then edges as "id: from -> to". Use the revision number as baseRevision for diagram_edit.',
 			inputSchema: {
-				key: idSchema,
-				revision: z.number().int().positive().optional().describe('Defaults to the latest')
+				key: keySchema,
+				revision: revisionSchema.optional().describe('Defaults to the latest')
 			}
 		},
 		({ key, revision }) => {
@@ -122,12 +125,18 @@ export function createMcpServer(origin: string): McpServer {
 		{
 			title: 'Edit diagram',
 			description:
-				'Apply ops in order and save one new revision. If any op fails, nothing is saved and every error is listed with a fix. removeNode also removes its edges; removeGroup moves its children to the parent group. Patches only change the given fields.',
+				'Apply ops in order and save one new revision. If any op fails, nothing is saved and every error is listed with a fix.',
 			inputSchema: {
-				key: idSchema,
-				baseRevision: z.number().int().positive().describe('The revision your ops are based on'),
+				key: keySchema,
+				baseRevision: revisionSchema.describe(
+					'The revision your ops are based on, from diagram_get or the last save'
+				),
 				message: z.string().max(200).describe('One-line description of this change'),
-				ops: z.array(opSchema).min(1).max(200)
+				ops: z
+					.array(opSchema)
+					.min(1)
+					.max(200)
+					.describe('Applied in order. update* patches only change the fields they send')
 			}
 		},
 		async ({ key, baseRevision, message, ops }) => {
@@ -155,8 +164,8 @@ export function createMcpServer(origin: string): McpServer {
 			description:
 				'Render a diagram as a standalone SVG document. Returns the download URL and the SVG markup; write the markup to a .svg file to save it.',
 			inputSchema: {
-				key: idSchema,
-				revision: z.number().int().positive().optional().describe('Defaults to the latest')
+				key: keySchema,
+				revision: revisionSchema.optional().describe('Defaults to the latest')
 			}
 		},
 		({ key, revision }) => {
