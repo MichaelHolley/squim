@@ -136,7 +136,11 @@ export async function layoutScene(scene: Scene): Promise<Layout> {
 		});
 	}
 	for (const node of scene.nodes) {
-		elkNodes.set(node.id, { id: node.id, ...nodeSize(node) });
+		elkNodes.set(node.id, {
+			id: node.id,
+			...nodeSize(node),
+			layoutOptions: { 'elk.alignment': 'CENTER' }
+		});
 	}
 
 	for (const item of [...scene.groups, ...scene.nodes]) {

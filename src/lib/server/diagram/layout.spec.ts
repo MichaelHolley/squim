@@ -118,6 +118,34 @@ describe('layoutScene', () => {
 		expect(order.x).toBeGreaterThan(user.x + user.w);
 	});
 
+	it('centers nodes of different widths within their layer', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Fan-out',
+			groups: [{ id: 'services', label: 'Services' }],
+			nodes: [
+				{ id: 'gateway', label: 'Gateway' },
+				{ id: 'wide', label: 'A Much Wider Service', parent: 'services' },
+				{ id: 'mid', label: 'Mid Service', parent: 'services' },
+				{ id: 'narrow', label: 'Tiny', parent: 'services' },
+				{ id: 'db', label: 'DB' }
+			],
+			edges: [
+				{ id: 'g-wide', from: 'gateway', to: 'wide' },
+				{ id: 'g-mid', from: 'gateway', to: 'mid' },
+				{ id: 'g-narrow', from: 'gateway', to: 'narrow' },
+				{ id: 'mid-db', from: 'mid', to: 'db' }
+			]
+		});
+
+		const layout = await layoutScene(scene);
+		const centerX = (box: Box) => box.x + box.w / 2;
+		const { wide, mid, narrow } = layout.nodes;
+
+		expect(narrow.w).toBeLessThan(wide.w);
+		expect(centerX(mid)).toBeCloseTo(centerX(wide));
+		expect(centerX(narrow)).toBeCloseTo(centerX(wide));
+	});
+
 	it('flows in the scene direction', async () => {
 		const flow = (direction: 'RIGHT' | 'DOWN') =>
 			layoutScene(
