@@ -1,72 +1,117 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
-import { commitRevision, createDiagram, getSnapshot, nextChange } from './store.ts';
+import { createTestUser } from '#lib/server/db/test-users.js';
+import {
+	commitRevision,
+	createDiagram,
+	findDiagram,
+	getDiagram,
+	getSnapshot,
+	listDiagrams,
+	nextChange,
+	type DiagramRecord
+} from './store.ts';
 
 const scene = (title: string, nodeIds: string[] = ['a']) =>
 	sceneSchema.parse({ title, nodes: nodeIds.map((id) => ({ id, label: id.toUpperCase() })) });
 
+let alice: string;
+let bob: string;
+
+beforeAll(() => {
+	alice = createTestUser('alice');
+	bob = createTestUser('bob');
+});
+
+async function create(owner: string, key: string, title: string): Promise<DiagramRecord> {
+	const result = await createDiagram(owner, key, 'init', scene(title));
+	if (result.status === 'error') throw new Error(result.message);
+	return result.diagram;
+}
+
 describe('createDiagram', () => {
 	it('is idempotent for the same key and scene, but refuses to overwrite a different scene', async () => {
-		const first = await createDiagram('create-retry', 'init', scene('One'));
-		const retry = await createDiagram('create-retry', 'init', scene('One'));
-		const clash = await createDiagram('create-retry', 'init', scene('Two'));
+		const first = await createDiagram(alice, 'create-retry', 'init', scene('One'));
+		const retry = await createDiagram(alice, 'create-retry', 'init', scene('One'));
+		const clash = await createDiagram(alice, 'create-retry', 'init', scene('Two'));
 
 		expect(first.status).toBe('saved');
 		expect(retry.status).toBe('existing');
 		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot('create-retry')?.title).toBe('One');
+		expect(getSnapshot(findDiagram(alice, 'create-retry'))?.title).toBe('One');
+	});
+});
+
+describe('ownership', () => {
+	it('lets two users use the same key for separate diagrams', async () => {
+		const mine = await create(alice, 'shared-key', 'Alice');
+		const theirs = await create(bob, 'shared-key', 'Bob');
+
+		expect(mine.id).not.toBe(theirs.id);
+		expect(getSnapshot(findDiagram(alice, 'shared-key'))?.title).toBe('Alice');
+		expect(getSnapshot(findDiagram(bob, 'shared-key'))?.title).toBe('Bob');
+	});
+
+	it("hides other users' diagrams from listing and lookup by id", async () => {
+		const secret = await create(alice, 'secret', 'Secret');
+
+		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(secret.id);
+		expect(getDiagram(secret.id, bob)).toBeUndefined();
+		expect(getDiagram(secret.id, alice)?.key).toBe('secret');
 	});
 });
 
 describe('commitRevision', () => {
 	it('appends a revision and keeps earlier ones readable', async () => {
-		await createDiagram('history', 'init', scene('V1'));
-		const result = await commitRevision('history', 1, 'rename', scene('V2'));
+		const history = await create(alice, 'history', 'V1');
+		const result = await commitRevision(history, 1, 'rename', scene('V2'));
 
 		expect(result).toMatchObject({ status: 'saved', revision: { n: 2 } });
-		expect(getSnapshot('history')?.title).toBe('V2');
-		expect(getSnapshot('history', 1)?.title).toBe('V1');
+		expect(getSnapshot(history)?.title).toBe('V2');
+		expect(getSnapshot(history, 1)?.title).toBe('V1');
 	});
 
 	it('does not create a revision when the scene is unchanged', async () => {
-		await createDiagram('noop', 'init', scene('Same'));
-		const result = await commitRevision('noop', 1, 'nothing', scene('Same'));
+		const noop = await create(alice, 'noop', 'Same');
+		const result = await commitRevision(noop, 1, 'nothing', scene('Same'));
 
 		expect(result).toMatchObject({ status: 'noop', revision: { n: 1 } });
 	});
 
 	it('lets only one of two concurrent edits on the same base revision land', async () => {
-		await createDiagram('race', 'init', scene('Base'));
+		const race = await create(alice, 'race', 'Base');
 
 		const results = await Promise.all([
-			commitRevision('race', 1, 'left', scene('Left', ['a', 'b'])),
-			commitRevision('race', 1, 'right', scene('Right', ['a', 'c']))
+			commitRevision(race, 1, 'left', scene('Left', ['a', 'b'])),
+			commitRevision(race, 1, 'right', scene('Right', ['a', 'c']))
 		]);
 
 		expect(results.map((r) => r.status).sort()).toEqual(['error', 'saved']);
 		expect(results.find((r) => r.status === 'error')).toMatchObject({ code: 'REVISION_CONFLICT' });
-		expect(getSnapshot('race')?.n).toBe(2);
+		expect(getSnapshot(race)?.n).toBe(2);
 	});
 });
 
 describe('nextChange', () => {
-	it('resolves only for a new revision of the watched diagram', async () => {
-		await createDiagram('watched', 'init', scene('W1'));
-		await createDiagram('other', 'init', scene('O1'));
+	it('resolves only for a new revision of the watched diagram or owner', async () => {
+		const watched = await create(alice, 'watched', 'W1');
+		const other = await create(alice, 'other', 'O1');
+		const elsewhere = await create(bob, 'elsewhere', 'E1');
 
-		const watched = nextChange('watched');
-		const any = nextChange('*');
+		const watchedChange = nextChange({ id: watched.id });
+		const aliceChange = nextChange({ ownerId: alice });
 
-		await commitRevision('other', 1, 'edit', scene('O2'));
-		await expect(any).resolves.toBe('other');
+		await commitRevision(elsewhere, 1, 'edit', scene('E2'));
+		await commitRevision(other, 1, 'edit', scene('O2'));
+		await expect(aliceChange).resolves.toMatchObject({ id: other.id });
 
-		await commitRevision('watched', 1, 'edit', scene('W2'));
-		await expect(watched).resolves.toBe('watched');
+		await commitRevision(watched, 1, 'edit', scene('W2'));
+		await expect(watchedChange).resolves.toMatchObject({ id: watched.id });
 	});
 
 	it('rejects when the watcher disconnects', async () => {
 		const controller = new AbortController();
-		const change = nextChange('*', controller.signal);
+		const change = nextChange({ ownerId: alice }, controller.signal);
 
 		controller.abort(new Error('closed'));
 

@@ -1,6 +1,6 @@
 ## Codebase
 
-Squim is a diagram canvas that agents draw on through MCP. The browser shows every saved revision live. It runs as one long-running Node process (`adapter-node`), which the in-process change events behind the live queries depend on. Accounts exist (better-auth: `/sign-in`, `/sign-up`, remote forms in `#lib/auth.remote.ts`), but nothing is gated by them yet: `/mcp` and every diagram are open.
+Squim is a diagram canvas that agents draw on through MCP. The browser shows every saved revision live. It runs as one long-running Node process (`adapter-node`), which the in-process change events behind the live queries depend on. Every diagram belongs to a user (better-auth). The browser uses the session; `/mcp` takes OAuth access tokens from the same better-auth instance (`@better-auth/mcp`, `requireMcpAuth`), audience-bound to `${ORIGIN}/mcp`, and refuses a token whose consent was revoked.
 
 Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) → ops applied and validated → ELK layout on the server → append-only revision in the store → `query.live` (`#lib/diagram.remote.ts`) → SVG canvas (`#lib/components/canvas/`).
 
@@ -8,6 +8,7 @@ Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) 
 - Patch schemas deliberately have no `.default()`: defaults would overwrite fields the caller didn't send. `null` in a patch removes an optional field.
 - `#lib/diagram/theme.ts` metrics feed both the server size estimate and the drawing; change them together, or text overflows its node.
 - Diagrams live in SQLite via Drizzle (`#lib/server/db/schema.ts`). After a schema change run `pnpm run db:generate` and `pnpm run db:migrate`. Server tests run against an in-memory database migrated from `drizzle/`.
+- Access is decided in one place, `canAccess` in `#lib/server/diagram/store.ts`. Lookups the caller can't access return `NOT_FOUND`, never a permission error, so other users' keys can't be probed. Remote functions and endpoints call `requireUser()` (`#lib/server/guard.ts`); pages live in the `(app)` route group, whose layout redirects to sign-in.
 - `#lib` imports use the `.js` extension (`#lib/diagram/schema.js`).
 - Design decisions and next steps: `docs/plan-canvas-poc.md`.
 

@@ -4,6 +4,9 @@ import { auth } from '#lib/server/auth.js';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
+	// OAuth discovery documents live at the origin root, outside better-auth's /api/auth base path.
+	if (event.url.pathname.startsWith('/.well-known/')) return auth.handler(event.request);
+
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {

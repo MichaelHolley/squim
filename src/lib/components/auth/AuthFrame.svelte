@@ -3,13 +3,20 @@
 	import { resolve } from '$app/paths';
 	import { signInWithGitHub } from '#lib/auth.remote.js';
 	import Button from '#lib/components/common/Button.svelte';
+	import type { Continuation } from '#lib/server/guard.js';
 
 	let {
 		title,
-		githubEnabled,
+		github,
 		children,
 		footer
-	}: { title: string; githubEnabled: boolean; children: Snippet; footer: Snippet } = $props();
+	}: {
+		title: string;
+		/** Offers GitHub sign-in, continuing to the same place as the email form. */
+		github?: Continuation;
+		children: Snippet;
+		footer: Snippet;
+	} = $props();
 
 	const headingId = $props.id();
 </script>
@@ -20,7 +27,7 @@
 	class="grid min-h-dvh place-items-center bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px] px-4 py-20"
 >
 	<a
-		href={resolve('/')}
+		href={resolve('/(app)')}
 		class="absolute top-5 left-6 text-base font-semibold text-slate-800 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
 	>
 		squim
@@ -36,8 +43,14 @@
 				{title}
 			</h1>
 			{@render children()}
-			{#if githubEnabled}
+			{#if github}
 				<form {...signInWithGitHub} class="mt-3">
+					{#if github.redirectTo}
+						<input {...signInWithGitHub.fields.redirectTo.as('hidden', github.redirectTo)} />
+					{/if}
+					{#if github.oauthQuery}
+						<input {...signInWithGitHub.fields.oauthQuery.as('hidden', github.oauthQuery)} />
+					{/if}
 					<Button pending={signInWithGitHub.pending} class="w-full">Continue with GitHub</Button>
 				</form>
 			{/if}

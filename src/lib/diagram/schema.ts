@@ -185,6 +185,7 @@ export type Revision = {
 export type IconGlyph = { size: number; paths: { d: string; evenOdd?: boolean }[] };
 
 export type DiagramSnapshot = {
+	id: string;
 	key: string;
 	n: number;
 	title: string;

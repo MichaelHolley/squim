@@ -7,10 +7,12 @@ import { toOutline } from './diagram/outline.ts';
 import {
 	commitRevision,
 	createDiagram,
+	findDiagram,
 	getRevision,
 	getSnapshot,
 	listDiagrams,
-	type CommitResult
+	type CommitResult,
+	type DiagramRecord
 } from './diagram/store.ts';
 
 const instructions = `Squim is a live diagram canvas. Every saved revision appears instantly, animated, in the user's browser.
@@ -21,11 +23,9 @@ Layout is automatic: never think about coordinates. Describe structure (nodes, n
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
 const failure = (value: string) => ({ ...text(value), isError: true });
+const notFound = (key: string) => failure(`NOT_FOUND: No diagram with key "${key}"`);
 
 const keySchema = idSchema.describe('Diagram slug, e.g. "payments-architecture"');
-
-/** Diagrams are served at `/<key>`, so these keys would be shadowed by squim's own routes. */
-export const reservedKeys = ['api', 'mcp', 'sign-in', 'sign-up'];
 const revisionSchema = z.number().int().positive();
 
 const formatIssues = (issues: DiagramIssue[]) =>
@@ -33,9 +33,9 @@ const formatIssues = (issues: DiagramIssue[]) =>
 		.map((i) => `- ${i.code}${i.id ? ` (${i.id})` : ''}: ${i.message}. Fix: ${i.fix}`)
 		.join('\n');
 
-export function createMcpServer(origin: string): McpServer {
+export function createMcpServer({ origin, userId }: { origin: string; userId: string }): McpServer {
 	const server = new McpServer({ name: 'squim', version: '0.0.1' }, { instructions });
-	const canvasUrl = (key: string) => `${origin}/${key}`;
+	const canvasUrl = (target: DiagramRecord) => `${origin}/${target.id}`;
 
 	const report = (result: CommitResult) => {
 		if (result.status === 'error') return failure(`${result.code}: ${result.message}`);
@@ -47,7 +47,7 @@ export function createMcpServer(origin: string): McpServer {
 		}[result.status];
 
 		return text(
-			`${headline} Live canvas: ${canvasUrl(result.key)}\n\n${toOutline(result.key, result.revision)}`
+			`${headline} Live canvas: ${canvasUrl(result.diagram)}\n\n${toOutline(result.diagram.key, result.revision)}`
 		);
 	};
 
@@ -56,7 +56,7 @@ export function createMcpServer(origin: string): McpServer {
 		{
 			title: 'Find diagrams',
 			description:
-				'List diagrams, most recently edited first. Optional query matches key or title, ignoring case.',
+				'List your diagrams, most recently edited first. Optional query matches key or title, ignoring case.',
 			inputSchema: {
 				query: z
 					.string()
@@ -65,13 +65,13 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		({ query }) => {
-			const found = listDiagrams(query);
+			const found = listDiagrams(userId, query);
 			if (!found.length) return text('No diagrams found.');
 
 			return text(
 				found
-					.map(({ key, latest }) => {
-						return `${key}: "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(key)}`;
+					.map(({ diagram, latest }) => {
+						return `${diagram.key}: "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(diagram)}`;
 					})
 					.join('\n')
 			);
@@ -86,21 +86,17 @@ export function createMcpServer(origin: string): McpServer {
 				'Create a new diagram from a full scene. Retrying with the same key and scene is safe. Returns the outline and the live canvas URL — share the URL with the user.',
 			inputSchema: {
 				key: keySchema.describe(
-					`Stable, unique diagram slug, e.g. "payments-architecture". Not one of: ${reservedKeys.join(', ')}`
+					'Stable diagram slug, unique among your diagrams, e.g. "payments-architecture"'
 				),
 				message: z.string().max(200).describe('One-line description of this revision'),
 				scene: sceneSchema
 			}
 		},
 		async ({ key, message, scene }) => {
-			if (reservedKeys.includes(key.toLowerCase())) {
-				return failure(`KEY_RESERVED: "${key}" is a squim page URL. Pick another key.`);
-			}
-
 			const issues = validateScene(scene);
 			if (issues.length) return failure(`Nothing saved.\n${formatIssues(issues)}`);
 
-			return report(await createDiagram(key, message, scene));
+			return report(await createDiagram(userId, key, message, scene));
 		}
 	);
 
@@ -116,13 +112,13 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		({ key, revision }) => {
-			const latest = getRevision(key);
-			if (!latest) return failure(`NOT_FOUND: No diagram with key "${key}"`);
+			const diagram = findDiagram(userId, key);
+			if (!diagram) return notFound(key);
 
-			const target = revision ? getRevision(key, revision) : latest;
+			const target = getRevision(diagram, revision);
 			if (!target) return failure(`NOT_FOUND: Diagram "${key}" has no revision ${revision}`);
 
-			return text(`Live canvas: ${canvasUrl(key)}\n\n${toOutline(key, target)}`);
+			return text(`Live canvas: ${canvasUrl(diagram)}\n\n${toOutline(key, target)}`);
 		}
 	);
 
@@ -146,9 +142,10 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		async ({ key, baseRevision, message, ops }) => {
-			const latest = getRevision(key);
-			if (!latest) return failure(`NOT_FOUND: No diagram with key "${key}"`);
+			const diagram = findDiagram(userId, key);
+			if (!diagram) return notFound(key);
 
+			const latest = getRevision(diagram)!;
 			if (latest.n !== baseRevision) {
 				return failure(
 					`REVISION_CONFLICT: baseRevision is ${baseRevision} but the diagram is at revision ${latest.n}. Current state:\n\n${toOutline(key, latest)}`
@@ -158,7 +155,7 @@ export function createMcpServer(origin: string): McpServer {
 			const result = applyOps(latest.scene, ops);
 			if (!result.scene) return failure(`Nothing saved.\n${formatIssues(result.errors)}`);
 
-			return report(await commitRevision(key, baseRevision, message, result.scene));
+			return report(await commitRevision(diagram, baseRevision, message, result.scene));
 		}
 	);
 
@@ -174,11 +171,13 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		({ key, revision }) => {
-			const diagram = getSnapshot(key, revision);
-			if (!diagram)
+			const snapshot = getSnapshot(findDiagram(userId, key), revision);
+			if (!snapshot)
 				return failure(`NOT_FOUND: No diagram "${key}" at revision ${revision ?? 'latest'}`);
 
-			return text(`Download: ${origin}/${key}.svg?revision=${diagram.n}\n\n${renderSvg(diagram)}`);
+			return text(
+				`Download: ${origin}/${snapshot.id}.svg?revision=${snapshot.n}\n\n${renderSvg(snapshot)}`
+			);
 		}
 	);
 

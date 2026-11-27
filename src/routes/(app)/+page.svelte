@@ -49,14 +49,16 @@
 						/>
 					</label>
 				{/if}
-				{#if data.user}
-					<form {...signOut} class="flex items-center gap-3 text-sm">
-						<span class="text-slate-700">{data.user.name}</span>
-						<Button pending={signOut.pending}>Sign out</Button>
-					</form>
-				{:else}
-					<Button href={resolve('/sign-in')}>Sign in</Button>
-				{/if}
+				<form {...signOut} class="flex items-center gap-3 text-sm">
+					<span class="text-slate-700">{data.user?.name}</span>
+					<a
+						href={resolve('/(app)/connections')}
+						class="text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+					>
+						Connected agents
+					</a>
+					<Button pending={signOut.pending}>Sign out</Button>
+				</form>
 			</div>
 		</header>
 
@@ -70,7 +72,7 @@
 			</p>
 		{:else}
 			<ul class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{#each matches as diagram (diagram.key)}
+				{#each matches as diagram (diagram.id)}
 					<li class="contents">
 						<DiagramSheet {diagram} featured={diagram === featured} />
 					</li>
