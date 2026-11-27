@@ -11,7 +11,7 @@
 </svelte:head>
 
 <main
-	class="relative h-dvh w-full overflow-hidden bg-slate-50 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]"
+	class="relative h-dvh w-full overflow-hidden bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px]"
 >
 	{#if diagram}
 		<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-baseline gap-3">
