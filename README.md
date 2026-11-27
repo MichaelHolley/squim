@@ -42,7 +42,7 @@ pnpm run db:migrate
 pnpm dev
 ```
 
-1. Open http://localhost:5173. The canvas follows whichever diagram was edited most recently; `/d/<key>` shows a specific one. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at (`/d/<key>.svg`).
+1. Open http://localhost:5173 to see every diagram, newest first; `/<key>` shows one live. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at (`/<key>.svg`).
 2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
 3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 

@@ -16,7 +16,7 @@
 	{#if diagram}
 		<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-baseline gap-3">
 			<a
-				href={resolve('/d')}
+				href={resolve('/')}
 				class="pointer-events-auto text-sm text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
 			>
 				All diagrams

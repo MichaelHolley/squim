@@ -95,15 +95,6 @@ export function listSummaries(): DiagramSummary[] {
 	}));
 }
 
-export function getLatestKey(): string | undefined {
-	return db
-		.select({ key: revision.diagramKey })
-		.from(revision)
-		.orderBy(desc(revision.at))
-		.limit(1)
-		.get()?.key;
-}
-
 const sameScene = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);
 
 export async function createDiagram(

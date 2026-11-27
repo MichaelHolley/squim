@@ -31,7 +31,7 @@
 </script>
 
 <a
-	href={resolve('/d/[key]', { key: diagram.key })}
+	href={resolve('/[key]', { key: diagram.key })}
 	class="group flex flex-col overflow-hidden rounded-sm bg-white shadow-[0_0_0_1px_#cbd5e1] outline-offset-4 transition-shadow hover:shadow-[0_0_0_1.5px_#0f172a] focus-visible:outline-2 focus-visible:outline-blue-700 {featured
 		? 'sm:col-span-2'
 		: ''}"

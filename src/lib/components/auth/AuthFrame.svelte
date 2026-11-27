@@ -20,7 +20,7 @@
 	class="grid min-h-dvh place-items-center bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px] px-4 py-20"
 >
 	<a
-		href={resolve('/d')}
+		href={resolve('/')}
 		class="absolute top-5 left-6 text-base font-semibold text-slate-800 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
 	>
 		squim

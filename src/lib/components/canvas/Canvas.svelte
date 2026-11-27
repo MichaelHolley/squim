@@ -116,7 +116,7 @@
 		</button>
 	{/if}
 	<a
-		href="{resolve('/d/[key].svg', { key: diagram.key })}?revision={diagram.n}"
+		href="{resolve('/[key].svg', { key: diagram.key })}?revision={diagram.n}"
 		download="{diagram.key}.svg"
 		class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50"
 	>

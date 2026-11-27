@@ -1,5 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createMcpServer } from './mcp.ts';
 const client = new Client({ name: 'test', version: '0.0.0' });
@@ -38,9 +39,23 @@ describe('MCP tools', () => {
 
 		expect(isError).toBe(false);
 		expect(text).toContain('Saved revision 1.');
-		expect(text).toContain('http://squim.test/d/create');
+		expect(text).toContain('http://squim.test/create');
 		expect(text).toContain('db: "Database" [cylinder, blue]');
 		expect(text).toContain('api-db: api -> db "writes" [dashed]');
+	});
+
+	it('refuses keys that an app route would shadow', async () => {
+		const routes = readdirSync('src/routes', { withFileTypes: true })
+			.filter((entry) => entry.isDirectory() && !entry.name.includes('['))
+			.map((entry) => entry.name);
+		expect(routes).not.toHaveLength(0);
+
+		for (const key of routes) {
+			const { text, isError } = await createSample(key);
+
+			expect(isError).toBe(true);
+			expect(text).toContain('KEY_RESERVED');
+		}
 	});
 
 	it('keeps fields the patch did not send', async () => {
@@ -113,7 +128,7 @@ describe('MCP tools', () => {
 		const svg = text.slice(text.indexOf('<?xml'));
 
 		expect(isError).toBe(false);
-		expect(text).toContain('http://squim.test/d/export.svg?revision=1');
+		expect(text).toContain('http://squim.test/export.svg?revision=1');
 		expect(svg).toMatch(/^<\?xml[^>]*>\n<svg[\s\S]*<\/svg>$/);
 		expect(svg).toContain('Database');
 		expect(svg).not.toContain('<!--');

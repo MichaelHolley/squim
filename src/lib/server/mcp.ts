@@ -23,6 +23,9 @@ const text = (value: string) => ({ content: [{ type: 'text' as const, text: valu
 const failure = (value: string) => ({ ...text(value), isError: true });
 
 const keySchema = idSchema.describe('Diagram slug, e.g. "payments-architecture"');
+
+/** Diagrams are served at `/<key>`, so these keys would be shadowed by squim's own routes. */
+export const reservedKeys = ['api', 'mcp', 'sign-in', 'sign-up'];
 const revisionSchema = z.number().int().positive();
 
 const formatIssues = (issues: DiagramIssue[]) =>
@@ -32,7 +35,7 @@ const formatIssues = (issues: DiagramIssue[]) =>
 
 export function createMcpServer(origin: string): McpServer {
 	const server = new McpServer({ name: 'squim', version: '0.0.1' }, { instructions });
-	const canvasUrl = (key: string) => `${origin}/d/${key}`;
+	const canvasUrl = (key: string) => `${origin}/${key}`;
 
 	const report = (result: CommitResult) => {
 		if (result.status === 'error') return failure(`${result.code}: ${result.message}`);
@@ -82,12 +85,18 @@ export function createMcpServer(origin: string): McpServer {
 			description:
 				'Create a new diagram from a full scene. Retrying with the same key and scene is safe. Returns the outline and the live canvas URL — share the URL with the user.',
 			inputSchema: {
-				key: keySchema.describe('Stable, unique diagram slug, e.g. "payments-architecture"'),
+				key: keySchema.describe(
+					`Stable, unique diagram slug, e.g. "payments-architecture". Not one of: ${reservedKeys.join(', ')}`
+				),
 				message: z.string().max(200).describe('One-line description of this revision'),
 				scene: sceneSchema
 			}
 		},
 		async ({ key, message, scene }) => {
+			if (reservedKeys.includes(key.toLowerCase())) {
+				return failure(`KEY_RESERVED: "${key}" is a squim page URL. Pick another key.`);
+			}
+
 			const issues = validateScene(scene);
 			if (issues.length) return failure(`Nothing saved.\n${formatIssues(issues)}`);
 
@@ -169,9 +178,7 @@ export function createMcpServer(origin: string): McpServer {
 			if (!diagram)
 				return failure(`NOT_FOUND: No diagram "${key}" at revision ${revision ?? 'latest'}`);
 
-			return text(
-				`Download: ${origin}/d/${key}.svg?revision=${diagram.n}\n\n${renderSvg(diagram)}`
-			);
+			return text(`Download: ${origin}/${key}.svg?revision=${diagram.n}\n\n${renderSvg(diagram)}`);
 		}
 	);
 

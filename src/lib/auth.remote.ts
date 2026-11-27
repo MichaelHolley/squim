@@ -19,7 +19,7 @@ export const signIn = form(
 	z.object({ email, _password: z.string().min(1, 'Enter your password') }),
 	async ({ email, _password }) => {
 		await orInvalid(auth.api.signInEmail({ body: { email, password: _password } }));
-		redirect(303, '/d');
+		redirect(303, '/');
 	}
 );
 
@@ -31,13 +31,13 @@ export const signUp = form(
 	}),
 	async ({ name, email, _password }) => {
 		await orInvalid(auth.api.signUpEmail({ body: { name, email, password: _password } }));
-		redirect(303, '/d');
+		redirect(303, '/');
 	}
 );
 
 export const signInWithGitHub = form(async () => {
 	const { url } = await auth.api.signInSocial({
-		body: { provider: 'github', callbackURL: '/d' }
+		body: { provider: 'github', callbackURL: '/' }
 	});
 	if (!url) error(502, 'GitHub sign-in is unavailable');
 
