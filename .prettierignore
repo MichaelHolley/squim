@@ -10,3 +10,4 @@ bun.lockb
 
 # Generated icon data
 /src/lib/server/diagram/icons.ts
+/drizzle/
