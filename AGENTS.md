@@ -10,7 +10,6 @@ Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) 
 - Diagrams live in SQLite via Drizzle (`#lib/server/db/schema.ts`). After a schema change run `pnpm run db:generate` and `pnpm run db:migrate`. Server tests run against an in-memory database migrated from `drizzle/`.
 - Access is decided in one place, `canAccess` in `#lib/server/diagram/store.ts`. Lookups the caller can't access return `NOT_FOUND`, never a permission error, so other users' keys can't be probed. Remote functions and endpoints call `requireUser()` (`#lib/server/guard.ts`); pages live in the `(app)` route group, whose layout redirects to sign-in.
 - `#lib` imports use the `.js` extension (`#lib/diagram/schema.js`).
-- Design decisions and next steps: `docs/plan-canvas-poc.md`.
 
 ## Project Configuration
 
