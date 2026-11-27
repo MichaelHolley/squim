@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { signInWithGitHub } from '#lib/auth.remote.js';
-	import SubmitButton from './SubmitButton.svelte';
+	import Button from '#lib/components/common/Button.svelte';
 
 	let {
 		title,
@@ -38,9 +38,7 @@
 			{@render children()}
 			{#if githubEnabled}
 				<form {...signInWithGitHub} class="mt-3">
-					<SubmitButton pending={signInWithGitHub.pending} secondary>
-						Continue with GitHub
-					</SubmitButton>
+					<Button pending={signInWithGitHub.pending} class="w-full">Continue with GitHub</Button>
 				</form>
 			{/if}
 		</section>

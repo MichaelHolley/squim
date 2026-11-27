@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { signOut } from '#lib/auth.remote.js';
 	import { watchDiagrams } from '#lib/diagram.remote.js';
+	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSheet from '#lib/components/canvas/DiagramSheet.svelte';
 
 	let { data } = $props();
@@ -49,21 +50,12 @@
 					</label>
 				{/if}
 				{#if data.user}
-					<form {...signOut} class="flex items-baseline gap-3 text-sm">
+					<form {...signOut} class="flex items-center gap-3 text-sm">
 						<span class="text-slate-700">{data.user.name}</span>
-						<button
-							class="text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
-						>
-							Sign out
-						</button>
+						<Button pending={signOut.pending}>Sign out</Button>
 					</form>
 				{:else}
-					<a
-						href={resolve('/sign-in')}
-						class="text-sm text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
-					>
-						Sign in
-					</a>
+					<Button href={resolve('/sign-in')}>Sign in</Button>
 				{/if}
 			</div>
 		</header>

@@ -4,7 +4,7 @@
 	import AuthField from '#lib/components/auth/AuthField.svelte';
 	import AuthFrame from '#lib/components/auth/AuthFrame.svelte';
 	import FormIssues from '#lib/components/auth/FormIssues.svelte';
-	import SubmitButton from '#lib/components/auth/SubmitButton.svelte';
+	import Button from '#lib/components/common/Button.svelte';
 
 	let { data } = $props();
 </script>
@@ -34,7 +34,7 @@
 			required
 		/>
 		<FormIssues issues={signUp.fields.issues()} />
-		<SubmitButton pending={signUp.pending}>Create account</SubmitButton>
+		<Button pending={signUp.pending} class="w-full">Create account</Button>
 	</form>
 
 	{#snippet footer()}

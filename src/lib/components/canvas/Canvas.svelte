@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
+	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
@@ -107,19 +108,12 @@
 
 <div class="absolute top-4 right-5 z-10 flex gap-2">
 	{#if camera}
-		<button
-			type="button"
-			class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50"
-			onclick={() => (camera = null)}
-		>
-			Fit to view
-		</button>
+		<Button type="button" onclick={() => (camera = null)}>Fit to view</Button>
 	{/if}
-	<a
+	<Button
 		href="{resolve('/[key].svg', { key: diagram.key })}?revision={diagram.n}"
 		download="{diagram.key}.svg"
-		class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50"
 	>
 		Download SVG
-	</a>
+	</Button>
 </div>
