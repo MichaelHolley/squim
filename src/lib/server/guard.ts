@@ -4,8 +4,16 @@ import type { User } from 'better-auth';
 import { z } from 'zod';
 import { githubEnabled } from '#lib/server/auth.js';
 
-/** Same-origin paths only, so a crafted sign-in link can't bounce the user to another site. */
-export const returnPathSchema = z.string().regex(/^\/(?![/\\])/);
+const probeOrigin = 'http://squim.invalid';
+
+/**
+ * Same-origin paths only, so a crafted sign-in link can't bounce the user to another site.
+ * Judged by how a browser resolves the path, since it strips tabs and newlines and reads `\` as `/`.
+ */
+export const returnPathSchema = z
+	.string()
+	.regex(/^\/[\x21-\x7e]*$/)
+	.refine((path) => URL.parse(path, probeOrigin)?.origin === probeOrigin);
 
 export const signInPath = (url: URL) =>
 	`/sign-in?${new URLSearchParams({ redirectTo: url.pathname + url.search })}`;
