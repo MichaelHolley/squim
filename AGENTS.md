@@ -1,6 +1,6 @@
 ## Codebase
 
-Squim is a diagram canvas that agents draw on through MCP. The browser shows every saved revision live. It runs as one long-running Node process (`adapter-node`), which the in-process change events behind the live queries depend on. There's no auth yet.
+Squim is a diagram canvas that agents draw on through MCP. The browser shows every saved revision live. It runs as one long-running Node process (`adapter-node`), which the in-process change events behind the live queries depend on. Accounts exist (better-auth: `/sign-in`, `/sign-up`, remote forms in `#lib/auth.remote.ts`), but nothing is gated by them yet: `/mcp` and every diagram are open.
 
 Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) → ops applied and validated → ELK layout on the server → append-only revision in the store → `query.live` (`#lib/diagram.remote.ts`) → SVG canvas (`#lib/components/canvas/`).
 

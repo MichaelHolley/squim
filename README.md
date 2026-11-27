@@ -46,6 +46,8 @@ pnpm dev
 2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
 3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
+Create an account at `/sign-up`; GitHub sign-in appears once `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Diagrams aren't tied to accounts, so anyone with the URL can read and edit them.
+
 Diagrams are saved as append-only revisions in SQLite (`DATABASE_URL`, `local.db` by default). Delete the file and run `pnpm run db:migrate` to start fresh.
 
 ## Stack

@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { signOut } from '#lib/auth.remote.js';
 	import { watchDiagrams } from '#lib/diagram.remote.js';
 	import DiagramSheet from '#lib/components/canvas/DiagramSheet.svelte';
+
+	let { data } = $props();
 
 	const diagrams = $derived(await watchDiagrams());
 
@@ -32,17 +36,36 @@
 					live.
 				</p>
 			</div>
-			{#if diagrams.length > 1}
-				<label class="block">
-					<span class="sr-only">Filter by title or key</span>
-					<input
-						type="search"
-						bind:value={search}
-						placeholder="Filter by title or key"
-						class="w-64 rounded-sm bg-white px-3 py-2 text-sm text-slate-900 shadow-[0_0_0_1px_#cbd5e1] outline-none placeholder:text-slate-400 focus-visible:shadow-[0_0_0_2px_#1d4ed8]"
-					/>
-				</label>
-			{/if}
+			<div class="flex flex-wrap items-center gap-4">
+				{#if diagrams.length > 1}
+					<label class="block">
+						<span class="sr-only">Filter by title or key</span>
+						<input
+							type="search"
+							bind:value={search}
+							placeholder="Filter by title or key"
+							class="w-64 rounded-sm bg-white px-3 py-2 text-sm text-slate-900 shadow-[0_0_0_1px_#cbd5e1] outline-none placeholder:text-slate-400 focus-visible:shadow-[0_0_0_2px_#1d4ed8]"
+						/>
+					</label>
+				{/if}
+				{#if data.user}
+					<form {...signOut} class="flex items-baseline gap-3 text-sm">
+						<span class="text-slate-700">{data.user.name}</span>
+						<button
+							class="text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
+						>
+							Sign out
+						</button>
+					</form>
+				{:else}
+					<a
+						href={resolve('/sign-in')}
+						class="text-sm text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
+					>
+						Sign in
+					</a>
+				{/if}
+			</div>
 		</header>
 
 		{#if diagrams.length === 0}
