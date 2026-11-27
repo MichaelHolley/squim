@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795812424940,
+      "tag": "0000_glossy_tattoo",
+      "breakpoints": true
+    }
+  ]
+}

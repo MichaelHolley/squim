@@ -1,15 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { commitRevision, createDiagram, getSnapshot, nextChange } from './store.ts';
-
-// Keeps tests from reading or overwriting the developer's .data/diagrams.json.
-vi.mock('node:fs', () => ({
-	mkdirSync: vi.fn(),
-	writeFileSync: vi.fn(),
-	readFileSync: vi.fn(() => {
-		throw new Error('no saved data');
-	})
-}));
 
 const scene = (title: string, nodeIds: string[] = ['a']) =>
 	sceneSchema.parse({ title, nodes: nodeIds.map((id) => ({ id, label: id.toUpperCase() })) });

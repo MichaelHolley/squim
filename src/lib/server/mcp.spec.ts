@@ -1,17 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createMcpServer } from './mcp.ts';
-
-// Keeps tests from reading or overwriting the developer's .data/diagrams.json.
-vi.mock('node:fs', () => ({
-	mkdirSync: vi.fn(),
-	writeFileSync: vi.fn(),
-	readFileSync: vi.fn(() => {
-		throw new Error('no saved data');
-	})
-}));
-
 const client = new Client({ name: 'test', version: '0.0.0' });
 
 beforeAll(async () => {

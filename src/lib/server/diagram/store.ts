@@ -1,71 +1,67 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import type { Diagram, DiagramSnapshot, IconGlyph, Revision, Scene } from '#lib/diagram/schema.js';
+import { and, count, desc, eq, max } from 'drizzle-orm';
+import type { DiagramSnapshot, IconGlyph, Revision, Scene } from '#lib/diagram/schema.js';
+import { db } from '#lib/server/db/index.js';
+import { diagram, revision } from '#lib/server/db/schema.js';
 import { icons } from './icons.ts';
 import { layoutScene } from './layout.ts';
 
-const DATA_FILE = join(process.cwd(), '.data', 'diagrams.json');
+// Lives on globalThis so Vite HMR re-imports of this module keep notifying existing watchers.
+const events: EventTarget = ((globalThis as { __squimEvents?: EventTarget }).__squimEvents ??=
+	new EventTarget());
 
-type StoreState = {
-	diagrams: Map<string, Diagram>;
-	latestKey: string | undefined;
-	events: EventTarget;
+const revisionColumns = {
+	n: revision.n,
+	at: revision.at,
+	message: revision.message,
+	scene: revision.scene,
+	layout: revision.layout
 };
 
-// Lives on globalThis so Vite HMR re-imports of this module don't wipe the diagrams.
-const state: StoreState = ((globalThis as { __squimStore?: StoreState }).__squimStore ??=
-	loadState());
-
-function loadState(): StoreState {
-	const diagrams = new Map<string, Diagram>();
-	let latestKey: string | undefined;
-
-	try {
-		const saved = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as {
-			diagrams: Diagram[];
-			latestKey?: string;
-		};
-		for (const diagram of saved.diagrams) diagrams.set(diagram.key, diagram);
-		latestKey = saved.latestKey;
-	} catch {
-		// No saved data yet.
-	}
-
-	return { diagrams, latestKey, events: new EventTarget() };
-}
-
-function persist() {
-	mkdirSync(dirname(DATA_FILE), { recursive: true });
-	writeFileSync(
-		DATA_FILE,
-		JSON.stringify({ latestKey: state.latestKey, diagrams: [...state.diagrams.values()] })
-	);
-}
-
-function latestRevision(diagram: Diagram): Revision {
-	return diagram.revisions[diagram.revisions.length - 1];
-}
-
 export type CommitResult =
-	| { status: 'saved'; diagram: Diagram; revision: Revision }
-	| { status: 'noop' | 'existing'; diagram: Diagram; revision: Revision }
+	| { status: 'saved' | 'noop' | 'existing'; key: string; revision: Revision }
 	| { status: 'error'; code: 'NOT_FOUND' | 'KEY_EXISTS' | 'REVISION_CONFLICT'; message: string };
 
-export function listDiagrams(query?: string): Diagram[] {
+export type DiagramListing = { key: string; latest: Revision; revisionCount: number };
+
+export function listDiagrams(query?: string): DiagramListing[] {
+	const stats = db
+		.select({
+			diagramKey: revision.diagramKey,
+			latestN: max(revision.n).as('latest_n'),
+			revisionCount: count().as('revision_count')
+		})
+		.from(revision)
+		.groupBy(revision.diagramKey)
+		.as('stats');
+
+	const rows = db
+		.select({ key: revision.diagramKey, revisionCount: stats.revisionCount, ...revisionColumns })
+		.from(revision)
+		.innerJoin(stats, and(eq(revision.diagramKey, stats.diagramKey), eq(revision.n, stats.latestN)))
+		.orderBy(desc(revision.at))
+		.all();
+
 	const needle = query?.toLowerCase();
 
-	return [...state.diagrams.values()]
+	return rows
+		.map(({ key, revisionCount, ...latest }) => ({ key, revisionCount, latest }))
 		.filter(
 			(d) =>
 				!needle ||
 				d.key.toLowerCase().includes(needle) ||
-				latestRevision(d).scene.title.toLowerCase().includes(needle)
-		)
-		.sort((a, b) => latestRevision(b).at.localeCompare(latestRevision(a).at));
+				d.latest.scene.title.toLowerCase().includes(needle)
+		);
 }
 
-export function getDiagram(key: string): Diagram | undefined {
-	return state.diagrams.get(key);
+/** Returns revision `n` of the diagram, or its latest revision when `n` is omitted. */
+export function getRevision(key: string, n?: number): Revision | undefined {
+	return db
+		.select(revisionColumns)
+		.from(revision)
+		.where(and(eq(revision.diagramKey, key), n ? eq(revision.n, n) : undefined))
+		.orderBy(desc(revision.n))
+		.limit(1)
+		.get();
 }
 
 function glyphsFor(scene: Scene): Record<string, IconGlyph> {
@@ -73,15 +69,9 @@ function glyphsFor(scene: Scene): Record<string, IconGlyph> {
 	return Object.fromEntries(used.map((key) => [key, icons[key]]));
 }
 
-export function getSnapshot(key: string | undefined, n?: number): DiagramSnapshot | null {
-	const diagram = key ? state.diagrams.get(key) : undefined;
-	if (!diagram) return null;
-
-	const revision = n ? diagram.revisions.find((r) => r.n === n) : latestRevision(diagram);
-	if (!revision) return null;
-
+function toSnapshot(key: string, revision: Revision): DiagramSnapshot {
 	return {
-		key: diagram.key,
+		key,
 		n: revision.n,
 		title: revision.scene.title,
 		scene: revision.scene,
@@ -90,32 +80,41 @@ export function getSnapshot(key: string | undefined, n?: number): DiagramSnapsho
 	};
 }
 
+export function getSnapshot(key: string | undefined, n?: number): DiagramSnapshot | null {
+	const found = key ? getRevision(key, n) : undefined;
+	return key && found ? toSnapshot(key, found) : null;
+}
+
 export type DiagramSummary = DiagramSnapshot & { at: string; revisionCount: number };
 
 export function listSummaries(): DiagramSummary[] {
-	return listDiagrams().map((diagram) => {
-		return {
-			...getSnapshot(diagram.key)!,
-			at: latestRevision(diagram).at,
-			revisionCount: diagram.revisions.length
-		};
-	});
+	return listDiagrams().map(({ key, latest, revisionCount }) => ({
+		...toSnapshot(key, latest),
+		at: latest.at,
+		revisionCount
+	}));
 }
 
 export function getLatestKey(): string | undefined {
-	return state.latestKey;
+	return db
+		.select({ key: revision.diagramKey })
+		.from(revision)
+		.orderBy(desc(revision.at))
+		.limit(1)
+		.get()?.key;
 }
+
+const sameScene = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);
 
 export async function createDiagram(
 	key: string,
 	message: string,
 	scene: Scene
 ): Promise<CommitResult> {
-	const existing = state.diagrams.get(key);
+	const existing = getRevision(key);
 	if (existing) {
-		const revision = latestRevision(existing);
-		return JSON.stringify(revision.scene) === JSON.stringify(scene)
-			? { status: 'existing', diagram: existing, revision }
+		return sameScene(existing.scene, scene)
+			? { status: 'existing', key, revision: existing }
 			: {
 					status: 'error',
 					code: 'KEY_EXISTS',
@@ -124,15 +123,26 @@ export async function createDiagram(
 	}
 
 	const layout = await layoutScene(scene);
-	if (state.diagrams.has(key)) return createDiagram(key, message, scene);
-
 	const now = new Date().toISOString();
-	const revision: Revision = { n: 1, at: now, message, scene, layout };
-	const diagram: Diagram = { key, createdAt: now, revisions: [revision] };
-	state.diagrams.set(key, diagram);
-	announce(key);
+	const created: Revision = { n: 1, at: now, message, scene, layout };
 
-	return { status: 'saved', diagram, revision };
+	// Inserted after the async layout, so a concurrent create of the same key may have won meanwhile.
+	const inserted = db.transaction((tx) => {
+		const { changes } = tx
+			.insert(diagram)
+			.values({ key, createdAt: now })
+			.onConflictDoNothing()
+			.run();
+		if (changes)
+			tx.insert(revision)
+				.values({ diagramKey: key, ...created })
+				.run();
+		return changes > 0;
+	});
+	if (!inserted) return createDiagram(key, message, scene);
+
+	announce(key);
+	return { status: 'saved', key, revision: created };
 }
 
 export async function commitRevision(
@@ -141,20 +151,16 @@ export async function commitRevision(
 	message: string,
 	scene: Scene
 ): Promise<CommitResult> {
-	const diagram = state.diagrams.get(key);
-	if (!diagram) {
+	const base = getRevision(key);
+	if (!base) {
 		return { status: 'error', code: 'NOT_FOUND', message: `No diagram with key "${key}"` };
 	}
-
-	const base = latestRevision(diagram);
-	if (JSON.stringify(base.scene) === JSON.stringify(scene)) {
-		return { status: 'noop', diagram, revision: base };
-	}
+	if (sameScene(base.scene, scene)) return { status: 'noop', key, revision: base };
 
 	const layout = await layoutScene(scene);
 
 	// Checked after the async layout so two concurrent edits can't both land on the same base.
-	const current = latestRevision(diagram);
+	const current = getRevision(key)!;
 	if (current.n !== baseRevision) {
 		return {
 			status: 'error',
@@ -163,23 +169,23 @@ export async function commitRevision(
 		};
 	}
 
-	const revision: Revision = {
+	const saved: Revision = {
 		n: current.n + 1,
 		at: new Date().toISOString(),
 		message,
 		scene,
 		layout
 	};
-	diagram.revisions.push(revision);
-	announce(key);
+	db.insert(revision)
+		.values({ diagramKey: key, ...saved })
+		.run();
 
-	return { status: 'saved', diagram, revision };
+	announce(key);
+	return { status: 'saved', key, revision: saved };
 }
 
 function announce(key: string) {
-	state.latestKey = key;
-	persist();
-	state.events.dispatchEvent(new CustomEvent('change', { detail: key }));
+	events.dispatchEvent(new CustomEvent('change', { detail: key }));
 }
 
 /** Resolves with the changed key once a diagram matching `key` (or any, for '*') gets a new revision. */
@@ -197,11 +203,11 @@ export function nextChange(key: string | '*', signal?: AbortSignal): Promise<str
 			reject(signal?.reason);
 		};
 		const cleanup = () => {
-			state.events.removeEventListener('change', onChange);
+			events.removeEventListener('change', onChange);
 			signal?.removeEventListener('abort', onAbort);
 		};
 
-		state.events.addEventListener('change', onChange);
+		events.addEventListener('change', onChange);
 		signal?.addEventListener('abort', onAbort);
 	});
 }

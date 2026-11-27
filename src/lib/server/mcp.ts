@@ -7,7 +7,7 @@ import { toOutline } from './diagram/outline.ts';
 import {
 	commitRevision,
 	createDiagram,
-	getDiagram,
+	getRevision,
 	getSnapshot,
 	listDiagrams,
 	type CommitResult
@@ -44,7 +44,7 @@ export function createMcpServer(origin: string): McpServer {
 		}[result.status];
 
 		return text(
-			`${headline} Live canvas: ${canvasUrl(result.diagram.key)}\n\n${toOutline(result.diagram, result.revision)}`
+			`${headline} Live canvas: ${canvasUrl(result.key)}\n\n${toOutline(result.key, result.revision)}`
 		);
 	};
 
@@ -67,9 +67,8 @@ export function createMcpServer(origin: string): McpServer {
 
 			return text(
 				found
-					.map((d) => {
-						const latest = d.revisions[d.revisions.length - 1];
-						return `${d.key}: "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(d.key)}`;
+					.map(({ key, latest }) => {
+						return `${key}: "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(key)}`;
 					})
 					.join('\n')
 			);
@@ -108,15 +107,13 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		({ key, revision }) => {
-			const diagram = getDiagram(key);
-			if (!diagram) return failure(`NOT_FOUND: No diagram with key "${key}"`);
+			const latest = getRevision(key);
+			if (!latest) return failure(`NOT_FOUND: No diagram with key "${key}"`);
 
-			const target = revision
-				? diagram.revisions.find((r) => r.n === revision)
-				: diagram.revisions[diagram.revisions.length - 1];
+			const target = revision ? getRevision(key, revision) : latest;
 			if (!target) return failure(`NOT_FOUND: Diagram "${key}" has no revision ${revision}`);
 
-			return text(`Live canvas: ${canvasUrl(key)}\n\n${toOutline(diagram, target)}`);
+			return text(`Live canvas: ${canvasUrl(key)}\n\n${toOutline(key, target)}`);
 		}
 	);
 
@@ -140,13 +137,12 @@ export function createMcpServer(origin: string): McpServer {
 			}
 		},
 		async ({ key, baseRevision, message, ops }) => {
-			const diagram = getDiagram(key);
-			if (!diagram) return failure(`NOT_FOUND: No diagram with key "${key}"`);
+			const latest = getRevision(key);
+			if (!latest) return failure(`NOT_FOUND: No diagram with key "${key}"`);
 
-			const latest = diagram.revisions[diagram.revisions.length - 1];
 			if (latest.n !== baseRevision) {
 				return failure(
-					`REVISION_CONFLICT: baseRevision is ${baseRevision} but the diagram is at revision ${latest.n}. Current state:\n\n${toOutline(diagram, latest)}`
+					`REVISION_CONFLICT: baseRevision is ${baseRevision} but the diagram is at revision ${latest.n}. Current state:\n\n${toOutline(key, latest)}`
 				);
 			}
 

@@ -182,12 +182,6 @@ export type Revision = {
 	layout: Layout;
 };
 
-export type Diagram = {
-	key: string;
-	createdAt: string;
-	revisions: Revision[];
-};
-
 export type IconGlyph = { size: number; paths: { d: string; evenOdd?: boolean }[] };
 
 export type DiagramSnapshot = {

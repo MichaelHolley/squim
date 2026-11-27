@@ -37,6 +37,8 @@ Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`,
 
 ```sh
 pnpm install
+cp .env.example .env   # then set BETTER_AUTH_SECRET (32+ random characters)
+pnpm run db:migrate
 pnpm dev
 ```
 
@@ -44,11 +46,12 @@ pnpm dev
 2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
 3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
-Diagrams are saved to `.data/diagrams.json`; delete the file to start fresh.
+Diagrams are saved as append-only revisions in SQLite (`DATABASE_URL`, `local.db` by default). Delete the file and run `pnpm run db:migrate` to start fresh.
 
 ## Stack
 
 - [SvelteKit](https://svelte.dev/docs/kit) with Svelte 5 runes, [remote functions](https://svelte.dev/docs/kit/remote-functions) (`query.live`) and `adapter-node`
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [elkjs](https://github.com/kieler/elkjs) for layout
+- SQLite via [Drizzle](https://orm.drizzle.team) and better-sqlite3
 - TypeScript, [Tailwind CSS](https://tailwindcss.com) v4, [Zod](https://zod.dev)
