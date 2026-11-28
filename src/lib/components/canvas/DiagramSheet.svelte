@@ -4,7 +4,7 @@
 	import { metrics } from '#lib/diagram/theme.js';
 	import DiagramSvg from './DiagramSvg.svelte';
 
-	let { diagram, featured = false }: { diagram: DiagramSummary; featured?: boolean } = $props();
+	let { diagram }: { diagram: DiagramSummary } = $props();
 
 	const { margin } = metrics;
 	const viewBox = $derived(
@@ -32,20 +32,16 @@
 
 <a
 	href={resolve('/(app)/[id]', { id: diagram.id })}
-	class="group flex flex-col overflow-hidden rounded-sm bg-white shadow-[0_0_0_1px_#cbd5e1] outline-offset-4 transition-shadow hover:shadow-[0_0_0_1.5px_#0f172a] focus-visible:outline-2 focus-visible:outline-blue-700 {featured
-		? 'sm:col-span-2'
-		: ''}"
+	class="flex flex-col overflow-hidden rounded-sm bg-white shadow-[0_0_0_1px_#cbd5e1] outline-offset-4 transition-shadow hover:shadow-[0_0_0_1.5px_#60a5fa] focus-visible:outline-2 focus-visible:outline-blue-700"
 >
 	<div
-		class="grid place-items-center bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] p-4 {featured
-			? 'aspect-[16/9]'
-			: 'aspect-[4/3]'}"
+		class="relative aspect-[4/3] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px]"
 	>
 		<DiagramSvg
 			{diagram}
 			{viewBox}
 			preserveAspectRatio="xMidYMid meet"
-			class="size-full"
+			class="absolute inset-0 size-full p-4"
 			aria-hidden="true"
 		/>
 	</div>

@@ -19,7 +19,6 @@
 				)
 			: diagrams;
 	});
-	const featured = $derived(search.trim() ? undefined : matches[0]);
 </script>
 
 <svelte:head><title>Diagrams · squim</title></svelte:head>
@@ -66,10 +65,10 @@
 				No diagram matches “{search}”. Try part of a title or key.
 			</p>
 		{:else}
-			<ul class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
+			<ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 				{#each matches as diagram (diagram.id)}
 					<li class="contents">
-						<DiagramSheet {diagram} featured={diagram === featured} />
+						<DiagramSheet {diagram} />
 					</li>
 				{/each}
 			</ul>
