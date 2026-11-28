@@ -33,8 +33,6 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 
 `diagram_get`, `diagram_edit`, `diagram_export` and `diagram_delete` address a diagram by its id, the one in its canvas URL, which `diagram_find` and every outline report. The key an agent picks on `diagram_create` keeps a retried create from making a second diagram.
 
-`diagram_get`, `diagram_edit` and `diagram_export` address a diagram by its id, the one in its canvas URL, which `diagram_find` and every outline report. The key an agent picks on `diagram_create` keeps a retried create from making a second diagram.
-
 Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`, `cylinder`, `note`), **groups** (which can be nested) and **edges** (optional label, optional labels at the start and end such as cardinalities, solid or dashed, arrow at the end, both ends or neither). There are six tones: `neutral`, `blue`, `green`, `amber`, `rose` and `violet`. Layout is always automatic, left to right or top to bottom. To steer it, an edge can be laid out reversed, which puts its target earlier in the flow without changing what the edge means.
 
 **Icons.** A node can carry a symbol by key, drawn above its label in the node's tone. Squim ships a curated set of about 300 icons: concepts such as `server`, `database`, `queue`, `user` and `lock` (from [IBM Carbon](https://carbondesignsystem.com/elements/icons/library/)) and technologies such as `kubernetes`, `postgresql`, `redis` and `stripe` (from [Simple Icons](https://simpleicons.org)). Agents pick from the list in the tool schema, so they can't use a key that doesn't exist. Icons are bundled and inlined, so exported SVGs need no network. Edit the list in `scripts/build-icons.mjs` and run `pnpm run icons`.
