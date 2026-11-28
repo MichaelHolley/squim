@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
@@ -12,6 +13,7 @@ import {
 	getSnapshot,
 	listDiagrams,
 	nextChange,
+	watchChanges,
 	type DiagramRecord
 } from './store.ts';
 
@@ -149,12 +151,43 @@ describe('nextChange', () => {
 		await expect(watchedChange).resolves.toMatchObject({ id: watched.id });
 	});
 
-	it('rejects when the watcher disconnects', async () => {
+	it('resolves without a change when the watcher disconnects', async () => {
 		const controller = new AbortController();
 		const change = nextChange({ ownerId: alice }, controller.signal);
 
 		controller.abort(new Error('closed'));
 
-		await expect(change).rejects.toThrow('closed');
+		await expect(change).resolves.toBeUndefined();
+	});
+});
+
+describe('watchChanges', () => {
+	const changeListeners = () =>
+		getEventListeners((globalThis as { __squimEvents?: EventTarget }).__squimEvents!, 'change')
+			.length;
+
+	it('delivers a change made while the consumer holds the previous value', async () => {
+		const watched = await create(alice, 'watched-live', 'L1');
+		const watch = watchChanges(
+			{ id: watched.id },
+			new AbortController().signal,
+			() => getSnapshot(getDiagram(watched.id, alice))?.title
+		);
+
+		await expect(watch.next()).resolves.toEqual({ value: 'L1', done: false });
+		await commitRevision(watched, 1, 'edit', scene('L2'));
+		await expect(watch.next()).resolves.toEqual({ value: 'L2', done: false });
+		await watch.return();
+	});
+
+	it('stops listening when closed at a yield', async () => {
+		const before = changeListeners();
+		const watch = watchChanges({ ownerId: alice }, new AbortController().signal, () => null);
+
+		await watch.next();
+		expect(changeListeners()).toBe(before + 1);
+		await watch.return();
+
+		expect(changeListeners()).toBe(before);
 	});
 });

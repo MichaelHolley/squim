@@ -7,30 +7,21 @@ import {
 	getDiagram,
 	getSnapshot,
 	listSummaries,
-	nextChange
+	watchChanges
 } from '#lib/server/diagram/store.js';
 
 export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
-	const snapshot = () => getSnapshot(getDiagram(id, user.id));
 
-	yield snapshot();
-	while (!signal.aborted) {
-		await nextChange({ id }, signal);
-		yield snapshot();
-	}
+	yield* watchChanges({ id }, signal, () => getSnapshot(getDiagram(id, user.id)));
 });
 
 export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	yield listSummaries(user.id);
-	while (!signal.aborted) {
-		await nextChange({ ownerId: user.id }, signal);
-		yield listSummaries(user.id);
-	}
+	yield* watchChanges({ ownerId: user.id }, signal, () => listSummaries(user.id));
 });
 
 export const removeDiagram = command(diagramIdSchema, (id) => {

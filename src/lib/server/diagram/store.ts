@@ -231,9 +231,15 @@ function announce(target: DiagramRecord) {
 
 export type ChangeFilter = { id: string } | { ownerId: string };
 
-/** Resolves with the changed diagram once one matching `filter` gets a new revision or is deleted. */
-export function nextChange(filter: ChangeFilter, signal?: AbortSignal): Promise<DiagramRecord> {
-	return new Promise((resolve, reject) => {
+/**
+ * Resolves with the changed diagram once one matching `filter` gets a new revision or is deleted,
+ * or with `undefined` once `signal` aborts, so a watcher that stops waiting never leaves a rejection unhandled.
+ */
+export function nextChange(
+	filter: ChangeFilter,
+	signal?: AbortSignal
+): Promise<DiagramRecord | undefined> {
+	return new Promise((resolve) => {
 		const onChange = (event: Event) => {
 			const changed = (event as CustomEvent<DiagramRecord>).detail;
 			const matches =
@@ -245,7 +251,7 @@ export function nextChange(filter: ChangeFilter, signal?: AbortSignal): Promise<
 		};
 		const onAbort = () => {
 			cleanup();
-			reject(signal?.reason);
+			resolve(undefined);
 		};
 		const cleanup = () => {
 			events.removeEventListener('change', onChange);
@@ -255,4 +261,26 @@ export function nextChange(filter: ChangeFilter, signal?: AbortSignal): Promise<
 		events.addEventListener('change', onChange);
 		signal?.addEventListener('abort', onAbort);
 	});
+}
+
+/**
+ * Yields `read()` now and after every change matching `filter`. It listens across each yield, because
+ * `query.live` resumes only once the client took the value, and stops listening when closed at a yield.
+ */
+export async function* watchChanges<T>(
+	filter: ChangeFilter,
+	signal: AbortSignal,
+	read: () => T
+): AsyncGenerator<T, void> {
+	const closed = new AbortController();
+	const stop = AbortSignal.any([signal, closed.signal]);
+	try {
+		while (!stop.aborted) {
+			const changed = nextChange(filter, stop);
+			yield read();
+			await changed;
+		}
+	} finally {
+		closed.abort();
+	}
 }
