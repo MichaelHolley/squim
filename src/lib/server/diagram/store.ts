@@ -1,5 +1,5 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, count, desc, eq, max } from 'drizzle-orm';
+import { and, count, desc, eq, max, type SQL } from 'drizzle-orm';
 import {
 	diagramIdLength,
 	type DiagramSnapshot,
@@ -27,7 +27,7 @@ const revisionColumns = {
 export type DiagramRecord = typeof diagram.$inferSelect;
 
 /** The single rule for who may read and write a diagram. */
-export const canAccess = (target: DiagramRecord, userId: string) => target.ownerId === userId;
+export const canAccess = (userId: string): SQL => eq(diagram.ownerId, userId);
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
@@ -51,7 +51,7 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 		.from(revision)
 		.innerJoin(stats, and(eq(revision.diagramId, stats.diagramId), eq(revision.n, stats.latestN)))
 		.innerJoin(diagram, eq(diagram.id, revision.diagramId))
-		.where(eq(diagram.ownerId, userId))
+		.where(canAccess(userId))
 		.orderBy(desc(revision.at))
 		.all();
 
@@ -76,8 +76,11 @@ function findDiagram(userId: string, key: string): DiagramRecord | undefined {
 }
 
 export function getDiagram(id: string, userId: string): DiagramRecord | undefined {
-	const found = db.select().from(diagram).where(eq(diagram.id, id)).get();
-	return found && canAccess(found, userId) ? found : undefined;
+	return db
+		.select()
+		.from(diagram)
+		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.get();
 }
 
 /** Returns revision `n` of the diagram, or its latest revision when `n` is omitted. */

@@ -30,13 +30,15 @@ async function create(owner: string, key: string, title: string): Promise<Diagra
 
 describe('createDiagram', () => {
 	it('is idempotent for the same key and scene, but refuses to overwrite a different scene', async () => {
-		const first = await create(alice, 'create-retry', 'One');
+		const first = await createDiagram(alice, 'create-retry', 'init', scene('One'));
 		const retry = await createDiagram(alice, 'create-retry', 'init', scene('One'));
 		const clash = await createDiagram(alice, 'create-retry', 'init', scene('Two'));
+		if (first.status === 'error') throw new Error(first.message);
 
-		expect(retry).toMatchObject({ status: 'existing', diagram: { id: first.id } });
+		expect(first.status).toBe('saved');
+		expect(retry).toMatchObject({ status: 'existing', diagram: { id: first.diagram.id } });
 		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot(getDiagram(first.id, alice))?.title).toBe('One');
+		expect(getSnapshot(getDiagram(first.diagram.id, alice))?.title).toBe('One');
 	});
 });
 
