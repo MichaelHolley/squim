@@ -75,6 +75,15 @@ describe('commitRevision', () => {
 		expect(getSnapshot(history, 1)?.title).toBe('V1');
 	});
 
+	it('lists each diagram once, at its latest revision', async () => {
+		const listed = await create(alice, 'listed', 'V1');
+		await commitRevision(listed, 1, 'rename', scene('V2'));
+
+		const rows = listDiagrams(alice).filter((d) => d.diagram.id === listed.id);
+
+		expect(rows.map((d) => [d.latest.n, d.latest.scene.title])).toEqual([[2, 'V2']]);
+	});
+
 	it('does not create a revision when the scene is unchanged', async () => {
 		const noop = await create(alice, 'noop', 'Same');
 		const result = await commitRevision(noop, 1, 'nothing', scene('Same'));
