@@ -109,6 +109,15 @@ describe('MCP tools', () => {
 		expect(byTitle.text).toContain(id);
 	});
 
+	it('rejects a key passed where a diagram id is expected', async () => {
+		await createSample('not-an-id');
+
+		const { text, isError } = await call('diagram_get', { id: 'not-an-id' });
+
+		expect(isError).toBe(true);
+		expect(text).toContain('Use diagram_find');
+	});
+
 	it('keeps fields the patch did not send', async () => {
 		const { id } = await createSample('patch');
 

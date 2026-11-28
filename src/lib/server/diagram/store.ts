@@ -1,6 +1,12 @@
 import { generateRandomString } from 'better-auth/crypto';
 import { and, count, desc, eq, max } from 'drizzle-orm';
-import type { DiagramSnapshot, IconGlyph, Revision, Scene } from '#lib/diagram/schema.js';
+import {
+	diagramIdLength,
+	type DiagramSnapshot,
+	type IconGlyph,
+	type Revision,
+	type Scene
+} from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
 import { diagram, revision } from '#lib/server/db/schema.js';
 import { icons } from './icons.ts';
@@ -140,7 +146,7 @@ export async function createDiagram(
 	const layout = await layoutScene(scene);
 	const now = new Date().toISOString();
 	const created: DiagramRecord = {
-		id: generateRandomString(12, 'a-z', '0-9'),
+		id: generateRandomString(diagramIdLength, 'a-z', '0-9'),
 		ownerId: userId,
 		key,
 		createdAt: now
