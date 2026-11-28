@@ -35,57 +35,94 @@ const sampleScene = {
 	edges: [{ id: 'api-db', from: 'api', to: 'db', label: 'writes', style: 'dashed' }]
 };
 
-async function createSample(key: string, as = call) {
-	return as('diagram_create', { key, message: 'init', scene: sampleScene });
-}
+const canvasUrl = /http:\/\/squim\.test\/([a-z0-9]{12})/;
 
-const canvasUrl = /http:\/\/squim\.test\/[a-z0-9]{12}/;
+async function createSample(key: string, as = call) {
+	const result = await as('diagram_create', { key, message: 'init', scene: sampleScene });
+	return { ...result, id: result.text.match(canvasUrl)![1] };
+}
 
 describe('MCP tools', () => {
 	it('creates a diagram and returns its outline with the live canvas URL', async () => {
-		const { text, isError } = await createSample('create');
+		const { text, isError, id } = await createSample('create');
 
 		expect(isError).toBe(false);
 		expect(text).toContain('Saved revision 1.');
-		expect(text).toMatch(canvasUrl);
+		expect(text).toContain(`id: ${id} · key: create · revision: 1`);
 		expect(text).toContain('db: "Database" [cylinder, blue]');
 		expect(text).toContain('api-db: api -> db "writes" [dashed]');
 	});
 
 	it("keeps other users' diagrams invisible and lets them reuse the key", async () => {
-		const created = await createSample('private');
-		const aliceUrl = created.text.match(canvasUrl)?.[0];
+		const { id } = await createSample('private');
 
 		const found = await callAsBob('diagram_find', {});
 		const lookups = await Promise.all([
-			callAsBob('diagram_get', { key: 'private' }),
-			callAsBob('diagram_export', { key: 'private' }),
+			callAsBob('diagram_get', { id }),
+			callAsBob('diagram_export', { id }),
 			callAsBob('diagram_edit', {
-				key: 'private',
+				id,
 				baseRevision: 1,
 				message: 'hijack',
 				ops: [{ op: 'setTitle', title: 'Mine now' }]
 			})
 		]);
 		const bobsOwn = await createSample('private', callAsBob);
-		const aliceView = await call('diagram_get', { key: 'private' });
+		const aliceView = await call('diagram_get', { id });
 
-		expect(found.text).not.toContain(aliceUrl);
+		expect(found.text).not.toContain(id);
 		for (const lookup of lookups) {
 			expect(lookup.isError).toBe(true);
 			expect(lookup.text).toContain('NOT_FOUND');
 		}
 		expect(bobsOwn.text).toContain('Saved revision 1.');
-		expect(bobsOwn.text.match(canvasUrl)?.[0]).not.toBe(aliceUrl);
+		expect(bobsOwn.id).not.toBe(id);
 		expect(aliceView.text).toContain('# Payments');
 		expect(aliceView.text).toContain('revision: 1');
 	});
 
+	it('returns the existing diagram when a create is retried with the same key and scene', async () => {
+		const { id } = await createSample('retry');
+
+		const retry = await createSample('retry');
+		const clash = await call('diagram_create', {
+			key: 'retry',
+			message: 'other',
+			scene: { ...sampleScene, title: 'Other' }
+		});
+
+		expect(retry.isError).toBe(false);
+		expect(retry.text).toContain('already exists with identical content');
+		expect(retry.id).toBe(id);
+		expect(clash.isError).toBe(true);
+		expect(clash.text).toContain('KEY_EXISTS');
+		expect(clash.text).toContain(id);
+	});
+
+	it('finds diagrams by key or title and reports their ids', async () => {
+		const { id } = await createSample('findable-key');
+
+		const byKey = await call('diagram_find', { query: 'FINDABLE' });
+		const byTitle = await call('diagram_find', { query: 'payments' });
+
+		expect(byKey.text).toContain(`${id} (key findable-key)`);
+		expect(byTitle.text).toContain(id);
+	});
+
+	it('rejects a key passed where a diagram id is expected', async () => {
+		await createSample('not-an-id');
+
+		const { text, isError } = await call('diagram_get', { id: 'not-an-id' });
+
+		expect(isError).toBe(true);
+		expect(text).toContain('Use diagram_find');
+	});
+
 	it('keeps fields the patch did not send', async () => {
-		await createSample('patch');
+		const { id } = await createSample('patch');
 
 		const { text, isError } = await call('diagram_edit', {
-			key: 'patch',
+			id,
 			baseRevision: 1,
 			message: 'rename',
 			ops: [
@@ -101,21 +138,21 @@ describe('MCP tools', () => {
 	});
 
 	it('saves nothing when an edit is based on a stale revision', async () => {
-		await createSample('stale');
+		const { id } = await createSample('stale');
 		await call('diagram_edit', {
-			key: 'stale',
+			id,
 			baseRevision: 1,
 			message: 'first',
 			ops: [{ op: 'setTitle', title: 'First' }]
 		});
 
 		const stale = await call('diagram_edit', {
-			key: 'stale',
+			id,
 			baseRevision: 1,
 			message: 'second',
 			ops: [{ op: 'setTitle', title: 'Second' }]
 		});
-		const current = await call('diagram_get', { key: 'stale' });
+		const current = await call('diagram_get', { id });
 
 		expect(stale.isError).toBe(true);
 		expect(stale.text).toContain('REVISION_CONFLICT');
@@ -124,10 +161,10 @@ describe('MCP tools', () => {
 	});
 
 	it('saves nothing when any op in an edit is invalid', async () => {
-		await createSample('invalid');
+		const { id } = await createSample('invalid');
 
 		const edit = await call('diagram_edit', {
-			key: 'invalid',
+			id,
 			baseRevision: 1,
 			message: 'broken',
 			ops: [
@@ -135,7 +172,7 @@ describe('MCP tools', () => {
 				{ op: 'removeNode', id: 'missing' }
 			]
 		});
-		const current = await call('diagram_get', { key: 'invalid' });
+		const current = await call('diagram_get', { id });
 
 		expect(edit.isError).toBe(true);
 		expect(edit.text).toContain('Nothing saved.');
@@ -145,9 +182,9 @@ describe('MCP tools', () => {
 	});
 
 	it('exports a standalone SVG document', async () => {
-		await createSample('export');
+		const { id } = await createSample('export');
 
-		const { text, isError } = await call('diagram_export', { key: 'export' });
+		const { text, isError } = await call('diagram_export', { id });
 		const svg = text.slice(text.indexOf('<?xml'));
 
 		expect(isError).toBe(false);
@@ -158,23 +195,23 @@ describe('MCP tools', () => {
 	});
 
 	it('draws icons by key, removes them with null and rejects unknown keys', async () => {
-		await createSample('icons');
+		const { id } = await createSample('icons');
 
 		const added = await call('diagram_edit', {
-			key: 'icons',
+			id,
 			baseRevision: 1,
 			message: 'icons',
 			ops: [{ op: 'updateNode', id: 'db', patch: { icon: 'postgresql' } }]
 		});
-		const exported = await call('diagram_export', { key: 'icons' });
+		const exported = await call('diagram_export', { id });
 		const unknown = await call('diagram_edit', {
-			key: 'icons',
+			id,
 			baseRevision: 2,
 			message: 'unknown',
 			ops: [{ op: 'updateNode', id: 'api', patch: { icon: 'not-an-icon' } }]
 		});
 		const removed = await call('diagram_edit', {
-			key: 'icons',
+			id,
 			baseRevision: 2,
 			message: 'remove',
 			ops: [{ op: 'updateNode', id: 'db', patch: { icon: null } }]
