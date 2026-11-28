@@ -37,13 +37,13 @@
 			<Button {...consent.fields.decision.as('submit', 'allow')} pending={consent.pending}>
 				Allow
 			</Button>
-			<button
+			<Button
+				variant="outline"
 				{...consent.fields.decision.as('submit', 'deny')}
-				disabled={consent.pending > 0}
-				class="rounded-sm px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+				pending={consent.pending}
 			>
 				Deny
-			</button>
+			</Button>
 		</form>
 	</div>
 

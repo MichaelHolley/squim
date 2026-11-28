@@ -2,14 +2,22 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
-	type Props = { pending?: number; children: Snippet } & (
+	type Props = { variant?: 'solid' | 'outline'; pending?: number; children: Snippet } & (
 		({ href: string } & HTMLAnchorAttributes) | ({ href?: never } & HTMLButtonAttributes)
 	);
 
-	let { pending = 0, children, class: className, ...rest }: Props = $props();
+	let { variant = 'solid', pending = 0, children, class: className, ...rest }: Props = $props();
+
+	const variants = {
+		solid:
+			'bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(30_64_175/0.35),0_6px_16px_-6px_rgb(37_99_235/0.55)] hover:bg-blue-500 active:bg-blue-700 active:shadow-[inset_0_1px_2px_rgb(30_58_138/0.4)]',
+		outline:
+			'bg-white text-blue-700 shadow-[inset_0_0_0_1px_#bfdbfe,0_1px_2px_rgb(15_23_42/0.06)] hover:bg-blue-50 hover:shadow-[inset_0_0_0_1px_#60a5fa] active:bg-blue-100'
+	};
 
 	const classes = $derived([
-		'inline-flex items-center justify-center rounded-sm bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-[0_0_0_1px_#60a5fa,0_0_8px_1px_rgb(59_130_246/0.5),0_0_18px_3px_rgb(59_130_246/0.2)] outline-offset-4 transition-[background-color,box-shadow] hover:bg-blue-500 hover:shadow-[0_0_0_1px_#93c5fd,0_0_10px_2px_rgb(59_130_246/0.6),0_0_24px_5px_rgb(59_130_246/0.3)] focus-visible:outline-2 focus-visible:outline-blue-700 disabled:cursor-progress disabled:opacity-60',
+		'inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-[background-color,box-shadow,translate] duration-150 select-none active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-progress disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:translate-y-0',
+		variants[variant],
 		className
 	]);
 </script>

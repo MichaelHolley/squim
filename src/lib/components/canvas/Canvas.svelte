@@ -108,7 +108,7 @@
 
 <div class="absolute top-4 right-5 z-10 flex gap-2">
 	{#if camera}
-		<Button type="button" onclick={() => (camera = null)}>Fit to view</Button>
+		<Button variant="outline" type="button" onclick={() => (camera = null)}>Fit to view</Button>
 	{/if}
 	<Button
 		href="{resolve('/(app)/[id].svg', { id: diagram.id })}?revision={diagram.n}"

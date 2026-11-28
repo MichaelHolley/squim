@@ -13,13 +13,8 @@
 	class="min-h-dvh bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px]"
 >
 	<div class="mx-auto max-w-3xl px-6 py-10">
-		<a
-			href={resolve('/(app)')}
-			class="text-sm text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
-		>
-			← Diagrams
-		</a>
-		<h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">Connected agents</h1>
+		<Button variant="outline" href={resolve('/(app)')}>All diagrams</Button>
+		<h1 class="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Connected agents</h1>
 		<p class="mt-1 text-sm text-slate-500">
 			Agents you allowed to draw on your diagrams through MCP. Disconnecting one cuts it off
 			immediately; it has to ask you again to reconnect.
@@ -46,7 +41,7 @@
 						</div>
 						<form {...form}>
 							<input {...form.fields.clientId.as('hidden', connection.clientId)} />
-							<Button pending={form.pending}>Disconnect</Button>
+							<Button variant="outline" pending={form.pending}>Disconnect</Button>
 						</form>
 					</li>
 				{/each}

@@ -51,13 +51,8 @@
 				{/if}
 				<form {...signOut} class="flex items-center gap-3 text-sm">
 					<span class="text-slate-700">{data.user?.name}</span>
-					<a
-						href={resolve('/(app)/connections')}
-						class="text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
-					>
-						Connected agents
-					</a>
-					<Button pending={signOut.pending}>Sign out</Button>
+					<Button variant="outline" href={resolve('/(app)/connections')}>Connected agents</Button>
+					<Button variant="outline" pending={signOut.pending}>Sign out</Button>
 				</form>
 			</div>
 		</header>
