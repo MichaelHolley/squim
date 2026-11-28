@@ -1,6 +1,12 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, count, desc, eq, max } from 'drizzle-orm';
-import type { DiagramSnapshot, IconGlyph, Revision, Scene } from '#lib/diagram/schema.js';
+import { and, count, desc, eq, max, type SQL } from 'drizzle-orm';
+import {
+	diagramIdLength,
+	type DiagramSnapshot,
+	type IconGlyph,
+	type Revision,
+	type Scene
+} from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
 import { diagram, revision } from '#lib/server/db/schema.js';
 import { icons } from './icons.ts';
@@ -21,7 +27,7 @@ const revisionColumns = {
 export type DiagramRecord = typeof diagram.$inferSelect;
 
 /** The single rule for who may read, write and delete a diagram. */
-export const canAccess = (target: DiagramRecord, userId: string) => target.ownerId === userId;
+export const canAccess = (userId: string): SQL => eq(diagram.ownerId, userId);
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
@@ -45,7 +51,7 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 		.from(revision)
 		.innerJoin(stats, and(eq(revision.diagramId, stats.diagramId), eq(revision.n, stats.latestN)))
 		.innerJoin(diagram, eq(diagram.id, revision.diagramId))
-		.where(eq(diagram.ownerId, userId))
+		.where(canAccess(userId))
 		.orderBy(desc(revision.at))
 		.all();
 
@@ -70,8 +76,11 @@ function findDiagram(userId: string, key: string): DiagramRecord | undefined {
 }
 
 export function getDiagram(id: string, userId: string): DiagramRecord | undefined {
-	const found = db.select().from(diagram).where(eq(diagram.id, id)).get();
-	return found && canAccess(found, userId) ? found : undefined;
+	return db
+		.select()
+		.from(diagram)
+		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.get();
 }
 
 /** Returns revision `n` of the diagram, or its latest revision when `n` is omitted. */
@@ -153,7 +162,7 @@ export async function createDiagram(
 	const layout = await layoutScene(scene);
 	const now = new Date().toISOString();
 	const created: DiagramRecord = {
-		id: generateRandomString(12, 'a-z', '0-9'),
+		id: generateRandomString(diagramIdLength, 'a-z', '0-9'),
 		ownerId: userId,
 		key,
 		createdAt: now

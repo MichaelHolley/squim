@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { idSchema, opSchema, sceneSchema } from '#lib/diagram/schema.js';
+import { diagramIdSchema, idSchema, opSchema, sceneSchema } from '#lib/diagram/schema.js';
 import { applyOps, validateScene, type DiagramIssue } from './diagram/ops.ts';
 import { renderSvg } from './diagram/export.ts';
 import { toOutline } from './diagram/outline.ts';
@@ -28,9 +28,9 @@ const text = (value: string) => ({ content: [{ type: 'text' as const, text: valu
 const failure = (value: string) => ({ ...text(value), isError: true });
 const notFound = (id: string) => failure(`NOT_FOUND: No diagram with id "${id}"`);
 
-const diagramIdSchema = z
-	.string()
-	.describe('Diagram id from diagram_find, an outline or the canvas URL, e.g. "k3x9m2p7q1ab"');
+const idParamSchema = diagramIdSchema.describe(
+	'Diagram id from diagram_find, an outline or the canvas URL, e.g. "k3x9m2p7q1ab"'
+);
 const revisionSchema = z.number().int().positive();
 
 const formatIssues = (issues: DiagramIssue[]) =>
@@ -112,7 +112,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			description:
 				'Read a diagram as an outline: header with the current revision, groups with their nested nodes, then edges as "id: from -> to". Use the revision number as baseRevision for diagram_edit.',
 			inputSchema: {
-				id: diagramIdSchema,
+				id: idParamSchema,
 				revision: revisionSchema.optional().describe('Defaults to the latest')
 			}
 		},
@@ -134,7 +134,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			description:
 				'Apply ops in order and save one new revision. If any op fails, nothing is saved and every error is listed with a fix.',
 			inputSchema: {
-				id: diagramIdSchema,
+				id: idParamSchema,
 				baseRevision: revisionSchema.describe(
 					'The revision your ops are based on, from diagram_get or the last save'
 				),
@@ -171,7 +171,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			description:
 				'Render a diagram as a standalone SVG document. Returns the download URL and the SVG markup; write the markup to a .svg file to save it.',
 			inputSchema: {
-				id: diagramIdSchema,
+				id: idParamSchema,
 				revision: revisionSchema.optional().describe('Defaults to the latest')
 			}
 		},
@@ -192,7 +192,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			title: 'Delete diagram',
 			description:
 				'Permanently delete a diagram and all its revisions. This cannot be undone, so only call it when the user asked for it.',
-			inputSchema: { id: diagramIdSchema }
+			inputSchema: { id: idParamSchema }
 		},
 		({ id }) => {
 			const deleted = deleteDiagram(id, userId);

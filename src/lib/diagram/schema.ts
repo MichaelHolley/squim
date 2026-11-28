@@ -30,6 +30,15 @@ export const idSchema = z
 		'Use letters, digits, "-" or "_", starting with a letter or digit'
 	);
 
+export const diagramIdLength = 12;
+
+export const diagramIdSchema = z
+	.string()
+	.regex(
+		new RegExp(`^[a-z0-9]{${diagramIdLength}}$`),
+		`A diagram id is ${diagramIdLength} lowercase letters or digits. Use diagram_find to look it up`
+	);
+
 const labelSchema = z.string().min(1).max(120).describe('Short name, 1-4 words');
 const descriptionSchema = z.string().max(240).describe('Detail shown under the label');
 const edgeLabelSchema = z.string().max(60).describe('A verb or protocol, 1-3 words');
