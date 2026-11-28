@@ -1,9 +1,13 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
+import { db } from '#lib/server/db/index.js';
+import { revision } from '#lib/server/db/schema.js';
 import { createTestUser } from '#lib/server/db/test-users.js';
 import {
 	commitRevision,
 	createDiagram,
+	deleteDiagram,
 	getDiagram,
 	getSnapshot,
 	listDiagrams,
@@ -87,6 +91,32 @@ describe('commitRevision', () => {
 		expect(results.map((r) => r.status).sort()).toEqual(['error', 'saved']);
 		expect(results.find((r) => r.status === 'error')).toMatchObject({ code: 'REVISION_CONFLICT' });
 		expect(getSnapshot(race)?.n).toBe(2);
+	});
+});
+
+describe('deleteDiagram', () => {
+	const revisionsOf = (id: string) =>
+		db.select().from(revision).where(eq(revision.diagramId, id)).all();
+
+	it('removes the diagram and all its revisions for its owner, and notifies watchers', async () => {
+		const doomed = await create(alice, 'doomed', 'V1');
+		await commitRevision(doomed, 1, 'edit', scene('V2'));
+		const ownerChange = nextChange({ ownerId: alice });
+		const diagramChange = nextChange({ id: doomed.id });
+
+		expect(deleteDiagram(doomed.id, alice)?.id).toBe(doomed.id);
+		expect(getDiagram(doomed.id, alice)).toBeUndefined();
+		expect(revisionsOf(doomed.id)).toEqual([]);
+		await expect(ownerChange).resolves.toMatchObject({ id: doomed.id });
+		await expect(diagramChange).resolves.toMatchObject({ id: doomed.id });
+	});
+
+	it("refuses to delete another user's diagram, which survives intact", async () => {
+		const kept = await create(alice, 'kept', 'Kept');
+
+		expect(deleteDiagram(kept.id, bob)).toBeUndefined();
+		expect(getSnapshot(getDiagram(kept.id, alice))?.title).toBe('Kept');
+		expect(revisionsOf(kept.id)).toHaveLength(1);
 	});
 });
 

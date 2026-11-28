@@ -9,7 +9,7 @@ A live diagram canvas for AI agents. An agent describes a diagram through MCP: b
 - **Live.** Open the canvas once and leave it open. New revisions stream in, so there are no render links to click and no images to reload.
 - **Good-looking by default.** Agents choose _meaning_, not pixels: a shape (`cylinder` for a database, `diamond` for a decision) and a tone (`blue`, `green`, …). Squim owns the layout and the visual style, so every diagram is consistent and readable.
 - **Built for agents.** Agents edit with small, typed operations against a revision number. A bad edit saves nothing and returns every problem with a fix hint. Two agents editing at once get a conflict instead of overwriting each other's work.
-- **Nothing is lost.** Every edit creates a new revision; earlier versions are kept.
+- **Nothing is lost.** Every edit creates a new revision; earlier versions are kept until you delete the diagram.
 - **Private by default.** Agents sign in to your squim account through OAuth, so every diagram they draw is yours alone. Disconnect an agent at any time.
 
 ## How it works
@@ -29,8 +29,9 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 | `diagram_get`    | Read a diagram as a compact outline, including its current revision |
 | `diagram_edit`   | Apply a batch of operations on top of a known revision              |
 | `diagram_export` | Render a diagram as a standalone SVG, with its download URL         |
+| `diagram_delete` | Permanently delete a diagram and all its revisions                  |
 
-`diagram_get`, `diagram_edit` and `diagram_export` address a diagram by its id, the one in its canvas URL, which `diagram_find` and every outline report. The key an agent picks on `diagram_create` keeps a retried create from making a second diagram.
+`diagram_get`, `diagram_edit`, `diagram_export` and `diagram_delete` address a diagram by its id, the one in its canvas URL, which `diagram_find` and every outline report. The key an agent picks on `diagram_create` keeps a retried create from making a second diagram.
 
 Diagrams are built from **nodes** (shapes: `rect`, `pill`, `ellipse`, `diamond`, `cylinder`, `note`), **groups** (which can be nested) and **edges** (optional label, optional labels at the start and end such as cardinalities, solid or dashed, arrow at the end, both ends or neither). There are six tones: `neutral`, `blue`, `green`, `amber`, `rose` and `violet`. Layout is always automatic, left to right or top to bottom. To steer it, an edge can be laid out reversed, which puts its target earlier in the flow without changing what the edge means.
 
@@ -50,7 +51,7 @@ pnpm dev
 3. Authenticate: in Claude Code run `/mcp` and choose **Authenticate**. The browser opens, you sign in and allow the agent, and from then on it draws as you.
 4. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
-`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, and use **Download SVG** to save the revision you're looking at. Diagrams are private to their owner: other accounts get a not-found, and two people can use the same diagram key. **Connected agents** lists every agent you allowed; disconnecting one cuts it off immediately.
+`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, and use **Download SVG** to save the revision you're looking at. **Delete** removes a diagram and its whole history for good, after you confirm. Diagrams are private to their owner, the only one who can delete them: other accounts get a not-found, and two people can use the same diagram key. **Connected agents** lists every agent you allowed; disconnecting one cuts it off immediately.
 
 In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`.
 

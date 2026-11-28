@@ -7,6 +7,7 @@ import { toOutline } from './diagram/outline.ts';
 import {
 	commitRevision,
 	createDiagram,
+	deleteDiagram,
 	getDiagram,
 	getRevision,
 	getSnapshot,
@@ -182,6 +183,22 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			return text(
 				`Download: ${origin}/${snapshot.id}.svg?revision=${snapshot.n}\n\n${renderSvg(snapshot)}`
 			);
+		}
+	);
+
+	server.registerTool(
+		'diagram_delete',
+		{
+			title: 'Delete diagram',
+			description:
+				'Permanently delete a diagram and all its revisions. This cannot be undone, so only call it when the user asked for it.',
+			inputSchema: { id: diagramIdSchema }
+		},
+		({ id }) => {
+			const deleted = deleteDiagram(id, userId);
+			if (!deleted) return notFound(id);
+
+			return text(`Deleted diagram ${deleted.id} (key ${deleted.key}) and all its revisions.`);
 		}
 	);
 

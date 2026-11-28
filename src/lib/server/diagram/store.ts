@@ -20,7 +20,7 @@ const revisionColumns = {
 
 export type DiagramRecord = typeof diagram.$inferSelect;
 
-/** The single rule for who may read and write a diagram. */
+/** The single rule for who may read, write and delete a diagram. */
 export const canAccess = (target: DiagramRecord, userId: string) => target.ownerId === userId;
 
 export type CommitResult =
@@ -83,6 +83,19 @@ export function getRevision(target: DiagramRecord, n?: number): Revision | undef
 		.orderBy(desc(revision.n))
 		.limit(1)
 		.get();
+}
+
+export function deleteDiagram(id: string, userId: string): DiagramRecord | undefined {
+	const target = getDiagram(id, userId);
+	if (!target) return undefined;
+
+	db.transaction((tx) => {
+		tx.delete(revision).where(eq(revision.diagramId, id)).run();
+		tx.delete(diagram).where(eq(diagram.id, id)).run();
+	});
+
+	announce(target);
+	return target;
 }
 
 function glyphsFor(scene: Scene): Record<string, IconGlyph> {
@@ -204,7 +217,7 @@ function announce(target: DiagramRecord) {
 
 export type ChangeFilter = { id: string } | { ownerId: string };
 
-/** Resolves with the changed diagram once one matching `filter` gets a new revision. */
+/** Resolves with the changed diagram once one matching `filter` gets a new revision or is deleted. */
 export function nextChange(filter: ChangeFilter, signal?: AbortSignal): Promise<DiagramRecord> {
 	return new Promise((resolve, reject) => {
 		const onChange = (event: Event) => {
