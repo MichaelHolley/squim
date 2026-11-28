@@ -7,31 +7,21 @@ import {
 	getDiagram,
 	getSnapshot,
 	listSummaries,
-	nextChange
+	watchChanges
 } from '#lib/server/diagram/store.js';
 
 export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
-	const snapshot = () => getSnapshot(getDiagram(id, user.id));
 
-	// Listen before yielding: SvelteKit resumes the generator only once the client took the value, and a change in between would be lost.
-	while (!signal.aborted) {
-		const changed = nextChange({ id }, signal);
-		yield snapshot();
-		await changed;
-	}
+	yield* watchChanges({ id }, signal, () => getSnapshot(getDiagram(id, user.id)));
 });
 
 export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	while (!signal.aborted) {
-		const changed = nextChange({ ownerId: user.id }, signal);
-		yield listSummaries(user.id);
-		await changed;
-	}
+	yield* watchChanges({ ownerId: user.id }, signal, () => listSummaries(user.id));
 });
 
 export const removeDiagram = command(diagramIdSchema, (id) => {

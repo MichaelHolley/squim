@@ -262,3 +262,25 @@ export function nextChange(
 		signal?.addEventListener('abort', onAbort);
 	});
 }
+
+/**
+ * Yields `read()` now and after every change matching `filter`. It listens across each yield, because
+ * `query.live` resumes only once the client took the value, and stops listening when closed at a yield.
+ */
+export async function* watchChanges<T>(
+	filter: ChangeFilter,
+	signal: AbortSignal,
+	read: () => T
+): AsyncGenerator<T, void> {
+	const closed = new AbortController();
+	const stop = AbortSignal.any([signal, closed.signal]);
+	try {
+		while (!stop.aborted) {
+			const changed = nextChange(filter, stop);
+			yield read();
+			await changed;
+		}
+	} finally {
+		closed.abort();
+	}
+}
