@@ -1,5 +1,6 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, count, desc, eq, max, type SQL } from 'drizzle-orm';
+import { and, desc, eq, max, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import {
 	diagramIdLength,
 	type DiagramSnapshot,
@@ -33,24 +34,19 @@ export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
 	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT' | 'NOT_FOUND'; message: string };
 
-export type DiagramListing = { diagram: DiagramRecord; latest: Revision; revisionCount: number };
+export type DiagramListing = { diagram: DiagramRecord; latest: Revision };
 
 export function listDiagrams(userId: string, query?: string): DiagramListing[] {
-	const stats = db
-		.select({
-			diagramId: revision.diagramId,
-			latestN: max(revision.n).as('latest_n'),
-			revisionCount: count().as('revision_count')
-		})
-		.from(revision)
-		.groupBy(revision.diagramId)
-		.as('stats');
+	const other = alias(revision, 'other');
+	const latestN = db
+		.select({ n: max(other.n) })
+		.from(other)
+		.where(eq(other.diagramId, diagram.id));
 
 	const rows = db
-		.select({ diagram, revisionCount: stats.revisionCount, ...revisionColumns })
-		.from(revision)
-		.innerJoin(stats, and(eq(revision.diagramId, stats.diagramId), eq(revision.n, stats.latestN)))
-		.innerJoin(diagram, eq(diagram.id, revision.diagramId))
+		.select({ diagram, ...revisionColumns })
+		.from(diagram)
+		.innerJoin(revision, and(eq(revision.diagramId, diagram.id), eq(revision.n, latestN)))
 		.where(canAccess(userId))
 		.orderBy(desc(revision.at))
 		.all();
@@ -58,7 +54,7 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 	const needle = query?.toLowerCase();
 
 	return rows
-		.map(({ diagram, revisionCount, ...latest }) => ({ diagram, revisionCount, latest }))
+		.map(({ diagram, ...latest }) => ({ diagram, latest }))
 		.filter(
 			(d) =>
 				!needle ||
@@ -127,13 +123,12 @@ export function getSnapshot(target: DiagramRecord | undefined, n?: number): Diag
 	return target && found ? toSnapshot(target, found) : null;
 }
 
-export type DiagramSummary = DiagramSnapshot & { at: string; revisionCount: number };
+export type DiagramSummary = DiagramSnapshot & { at: string };
 
 export function listSummaries(userId: string): DiagramSummary[] {
-	return listDiagrams(userId).map(({ diagram, latest, revisionCount }) => ({
+	return listDiagrams(userId).map(({ diagram, latest }) => ({
 		...toSnapshot(diagram, latest),
-		at: latest.at,
-		revisionCount
+		at: latest.at
 	}));
 }
 
