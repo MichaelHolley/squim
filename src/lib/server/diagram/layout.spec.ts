@@ -65,6 +65,39 @@ describe('layoutScene', () => {
 		expect(Math.max(...points.map((p) => p.x))).toBeLessThanOrEqual(api.x);
 	});
 
+	it('routes an edge back into an earlier group directly, not around it', async () => {
+		const scene = sceneSchema.parse({
+			title: 'Admission',
+			groups: [
+				{ id: 'cluster', label: 'Cluster' },
+				{ id: 'security', label: 'Security' }
+			],
+			nodes: [
+				{ id: 'sandbox', label: 'Sandbox', parent: 'cluster' },
+				{ id: 'deployer', label: 'Deployer', parent: 'cluster' },
+				{ id: 'identity', label: 'Identity', parent: 'security' },
+				{ id: 'policy', label: 'Policy', parent: 'security' }
+			],
+			edges: [
+				{ id: 'impersonates', from: 'sandbox', to: 'identity' },
+				{ id: 'admit', from: 'policy', to: 'deployer' }
+			]
+		});
+
+		const layout = await layoutScene(scene);
+		const { cluster, security } = layout.groups;
+		const points = layout.edges.admit.points;
+		const ys = points.map((p) => p.y);
+
+		expect(security.x).toBeGreaterThan(cluster.x + cluster.w);
+		expect(points[0].x).toBe(layout.nodes.policy.x);
+		expect(points.at(-1)!.x).toBe(layout.nodes.deployer.x + layout.nodes.deployer.w);
+		expect(Math.min(...ys)).toBeGreaterThanOrEqual(Math.min(cluster.y, security.y));
+		expect(Math.max(...ys)).toBeLessThanOrEqual(
+			Math.max(cluster.y + cluster.h, security.y + security.h)
+		);
+	});
+
 	it('places the target of a reverseLayout edge first, keeping the route from source to target', async () => {
 		const scene = sceneSchema.parse({
 			title: 'Lease',

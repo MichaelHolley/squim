@@ -62,16 +62,37 @@ type LayoutEdge = { id: string; from: string; to: string };
 
 /**
  * Ids of edges ELK should lay out from "to" to "from": those with reverseLayout, then any that
- * still close a cycle (found depth-first in declaration order). ELK routes cycle-closing edges
- * around every enclosing group; reversing them keeps them short.
+ * still close a cycle (found depth-first in declaration order). Cycles count between sibling
+ * groups too, as ELK only lets edges enter a group on its upstream side and leave on its
+ * downstream side. ELK routes cycle-closing edges around every enclosing group; reversing them
+ * keeps them short.
  */
 function findFlippedEdges(scene: Scene): Set<string> {
-	const hinted = scene.edges.map((edge): LayoutEdge =>
-		edge.reverseLayout ? { id: edge.id, from: edge.to, to: edge.from } : edge
+	const groupIds = new Set(scene.groups.map((group) => group.id));
+	const parentOf = new Map(
+		[...scene.groups, ...scene.nodes].map((item) => [
+			item.id,
+			item.parent && groupIds.has(item.parent) ? item.parent : undefined
+		])
 	);
+	const ancestry = (id: string) => {
+		const chain = [id];
+		for (let parent = parentOf.get(id); parent; parent = parentOf.get(parent)) {
+			chain.unshift(parent);
+		}
+		return chain;
+	};
+
+	const betweenSiblings = scene.edges.flatMap((edge): LayoutEdge[] => {
+		const [from, to] = edge.reverseLayout ? [edge.to, edge.from] : [edge.from, edge.to];
+		const fromChain = ancestry(from);
+		const toChain = ancestry(to);
+		const split = fromChain.findIndex((id, i) => id !== toChain[i]);
+		return split === -1 ? [] : [{ id: edge.id, from: fromChain[split], to: toChain[split] }];
+	});
 
 	const outgoing = new Map<string, LayoutEdge[]>();
-	for (const edge of hinted) {
+	for (const edge of betweenSiblings) {
 		outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
 	}
 
@@ -92,7 +113,9 @@ function findFlippedEdges(scene: Scene): Set<string> {
 	};
 
 	for (const node of scene.nodes) {
-		if (!visited.has(node.id)) visit(node.id);
+		for (const id of ancestry(node.id)) {
+			if (!visited.has(id)) visit(id);
+		}
 	}
 
 	return new Set(
