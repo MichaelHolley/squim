@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sceneSchema, type Scene } from '#lib/diagram/schema.js';
-import { applyOps, validateScene } from './ops.ts';
+import { applyOps, sceneLimits, validateScene } from './ops.ts';
 
 function baseScene(): Scene {
 	return sceneSchema.parse({
@@ -127,5 +127,27 @@ describe('validateScene', () => {
 		scene.groups[0].parent = 'inner';
 
 		expect(validateScene(scene).map((i) => i.code)).toEqual(['PARENT_CYCLE', 'PARENT_CYCLE']);
+	});
+
+	it('refuses an edit that grows the scene past the node limit', () => {
+		const ops = Array.from({ length: sceneLimits.nodes }, (_, i) => ({
+			op: 'addNode' as const,
+			node: { id: `extra-${i}`, label: 'Extra', shape: 'rect' as const, tone: 'neutral' as const }
+		}));
+
+		expect(applyOps(baseScene(), ops).errors).toMatchObject([{ code: 'TOO_LARGE' }]);
+	});
+
+	it('lets an edit shrink a scene that is already past the node limit, but not grow it', () => {
+		const oversized = baseScene();
+		for (let i = 0; i < sceneLimits.nodes; i++) {
+			oversized.nodes.push({ id: `extra-${i}`, label: 'Extra', shape: 'rect', tone: 'neutral' });
+		}
+		const extra = { id: 'more', label: 'More', shape: 'rect' as const, tone: 'neutral' as const };
+
+		expect(applyOps(oversized, [{ op: 'removeNode', id: 'extra-0' }]).errors).toEqual([]);
+		expect(applyOps(oversized, [{ op: 'addNode', node: extra }]).errors).toMatchObject([
+			{ code: 'TOO_LARGE' }
+		]);
 	});
 });
