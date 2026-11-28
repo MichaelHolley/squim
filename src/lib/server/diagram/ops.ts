@@ -82,14 +82,15 @@ export function applyOps(
 		}
 	}
 
-	errors.push(...validateScene(next));
+	errors.push(...validateScene(next, scene));
 
 	return errors.length ? { errors } : { scene: next, errors: [] };
 }
 
-export function validateScene(scene: Scene): DiagramIssue[] {
+/** `base` is the scene an edit started from: a collection already past its limit may stay or shrink, so diagrams saved before the limit can still be edited. */
+export function validateScene(scene: Scene, base?: Scene): DiagramIssue[] {
 	const oversized = (['nodes', 'groups', 'edges'] as const).filter(
-		(kind) => scene[kind].length > sceneLimits[kind]
+		(kind) => scene[kind].length > Math.max(sceneLimits[kind], base?.[kind].length ?? 0)
 	);
 	if (oversized.length) {
 		return oversized.map((kind) => ({

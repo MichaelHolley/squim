@@ -137,4 +137,17 @@ describe('validateScene', () => {
 
 		expect(applyOps(baseScene(), ops).errors).toMatchObject([{ code: 'TOO_LARGE' }]);
 	});
+
+	it('lets an edit shrink a scene that is already past the node limit, but not grow it', () => {
+		const oversized = baseScene();
+		for (let i = 0; i < sceneLimits.nodes; i++) {
+			oversized.nodes.push({ id: `extra-${i}`, label: 'Extra', shape: 'rect', tone: 'neutral' });
+		}
+		const extra = { id: 'more', label: 'More', shape: 'rect' as const, tone: 'neutral' as const };
+
+		expect(applyOps(oversized, [{ op: 'removeNode', id: 'extra-0' }]).errors).toEqual([]);
+		expect(applyOps(oversized, [{ op: 'addNode', node: extra }]).errors).toMatchObject([
+			{ code: 'TOO_LARGE' }
+		]);
+	});
 });
