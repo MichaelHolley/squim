@@ -4,6 +4,9 @@ export type DiagramIssue = { code: string; id?: string; message: string; fix: st
 
 type Collection = 'nodes' | 'groups' | 'edges';
 
+// Layout runs on the server's only thread, so an unbounded scene would stall every user.
+export const sceneLimits: Record<Collection, number> = { nodes: 150, groups: 50, edges: 300 };
+
 export function applyOps(
 	scene: Scene,
 	ops: Op[]
@@ -85,6 +88,17 @@ export function applyOps(
 }
 
 export function validateScene(scene: Scene): DiagramIssue[] {
+	const oversized = (['nodes', 'groups', 'edges'] as const).filter(
+		(kind) => scene[kind].length > sceneLimits[kind]
+	);
+	if (oversized.length) {
+		return oversized.map((kind) => ({
+			code: 'TOO_LARGE',
+			message: `The diagram has ${scene[kind].length} ${kind}, more than the ${sceneLimits[kind]} allowed`,
+			fix: 'Split it into several diagrams, or merge detail into fewer elements'
+		}));
+	}
+
 	const issues: DiagramIssue[] = [];
 	const seen = new Set<string>();
 	const groupIds = new Set(scene.groups.map((g) => g.id));
