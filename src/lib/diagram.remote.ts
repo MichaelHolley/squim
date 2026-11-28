@@ -15,10 +15,11 @@ export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
 	const { signal } = getRequestEvent().request;
 	const snapshot = () => getSnapshot(getDiagram(id, user.id));
 
-	yield snapshot();
+	// Listen before yielding: SvelteKit resumes the generator only once the client took the value, and a change in between would be lost.
 	while (!signal.aborted) {
-		await nextChange({ id }, signal);
+		const changed = nextChange({ id }, signal);
 		yield snapshot();
+		await changed;
 	}
 });
 
@@ -26,10 +27,10 @@ export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	yield listSummaries(user.id);
 	while (!signal.aborted) {
-		await nextChange({ ownerId: user.id }, signal);
+		const changed = nextChange({ ownerId: user.id }, signal);
 		yield listSummaries(user.id);
+		await changed;
 	}
 });
 

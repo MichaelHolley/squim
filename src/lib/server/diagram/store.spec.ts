@@ -149,12 +149,12 @@ describe('nextChange', () => {
 		await expect(watchedChange).resolves.toMatchObject({ id: watched.id });
 	});
 
-	it('rejects when the watcher disconnects', async () => {
+	it('resolves without a change when the watcher disconnects', async () => {
 		const controller = new AbortController();
 		const change = nextChange({ ownerId: alice }, controller.signal);
 
 		controller.abort(new Error('closed'));
 
-		await expect(change).rejects.toThrow('closed');
+		await expect(change).resolves.toBeUndefined();
 	});
 });
