@@ -95,15 +95,13 @@ export function getRevision(target: DiagramRecord, n?: number): Revision | undef
 }
 
 export function deleteDiagram(id: string, userId: string): DiagramRecord | undefined {
-	const target = getDiagram(id, userId);
-	if (!target) return undefined;
+	const target = db
+		.delete(diagram)
+		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.returning()
+		.get();
 
-	db.transaction((tx) => {
-		tx.delete(revision).where(eq(revision.diagramId, id)).run();
-		tx.delete(diagram).where(eq(diagram.id, id)).run();
-	});
-
-	announce(target);
+	if (target) announce(target);
 	return target;
 }
 
