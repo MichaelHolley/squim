@@ -120,6 +120,16 @@ describe('deleteDiagram', () => {
 		expect(getSnapshot(getDiagram(kept.id, alice))?.title).toBe('Kept');
 		expect(revisionsOf(kept.id)).toHaveLength(1);
 	});
+
+	it('turns an edit still in layout when the diagram is deleted into NOT_FOUND', async () => {
+		const doomed = await create(alice, 'deleted-mid-edit', 'V1');
+
+		const edit = commitRevision(doomed, 1, 'edit', scene('V2'));
+		deleteDiagram(doomed.id, alice);
+
+		await expect(edit).resolves.toMatchObject({ status: 'error', code: 'NOT_FOUND' });
+		expect(revisionsOf(doomed.id)).toEqual([]);
+	});
 });
 
 describe('nextChange', () => {

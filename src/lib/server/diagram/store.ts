@@ -31,7 +31,7 @@ export const canAccess = (userId: string): SQL => eq(diagram.ownerId, userId);
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
-	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT'; message: string };
+	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT' | 'NOT_FOUND'; message: string };
 
 export type DiagramListing = { diagram: DiagramRecord; latest: Revision; revisionCount: number };
 
@@ -196,7 +196,14 @@ export async function commitRevision(
 	const layout = await layoutScene(scene);
 
 	// Checked after the async layout so two concurrent edits can't both land on the same base.
-	const current = getRevision(target)!;
+	const current = getRevision(target);
+	if (!current) {
+		return {
+			status: 'error',
+			code: 'NOT_FOUND',
+			message: `Diagram "${target.id}" was deleted while this edit was being saved.`
+		};
+	}
 	if (current.n !== baseRevision) {
 		return {
 			status: 'error',
