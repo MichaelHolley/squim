@@ -32,6 +32,7 @@ const idParamSchema = diagramIdSchema.describe(
 	'Diagram id from diagram_find, an outline or the canvas URL, e.g. "k3x9m2p7q1ab"'
 );
 const revisionSchema = z.number().int().positive();
+const readOnly = { readOnlyHint: true };
 
 const formatIssues = (issues: DiagramIssue[]) =>
 	issues
@@ -60,6 +61,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_find',
 		{
 			title: 'Find diagrams',
+			annotations: readOnly,
 			description:
 				'List your diagrams with their ids, most recently edited first. Optional query matches key or title, ignoring case.',
 			inputSchema: {
@@ -109,6 +111,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_get',
 		{
 			title: 'Get diagram',
+			annotations: readOnly,
 			description:
 				'Read a diagram as an outline: header with the current revision, groups with their nested nodes, then edges as "id: from -> to". Use the revision number as baseRevision for diagram_edit.',
 			inputSchema: {
@@ -168,6 +171,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_export',
 		{
 			title: 'Export diagram as SVG',
+			annotations: readOnly,
 			description:
 				'Render a diagram as a standalone SVG document. Returns the download URL and the SVG markup; write the markup to a .svg file to save it.',
 			inputSchema: {
