@@ -1,4 +1,5 @@
 import type { DiagramEdge, DiagramGroup, DiagramNode, Revision } from '#lib/diagram/schema.js';
+import type { DiagramRecord } from './store.ts';
 
 function describeNode(node: DiagramNode) {
 	const style = [
@@ -28,11 +29,11 @@ function describeEdge(edge: DiagramEdge) {
 	return `${edge.id}: ${edge.from} -> ${edge.to}${label}${style ? ` [${style}]` : ''}`;
 }
 
-export function toOutline(key: string, revision: Revision): string {
+export function toOutline(target: DiagramRecord, revision: Revision): string {
 	const { scene } = revision;
 	const lines = [
 		`# ${scene.title}`,
-		`key: ${key} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
+		`id: ${target.id} · key: ${target.key} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
 		''
 	];
 

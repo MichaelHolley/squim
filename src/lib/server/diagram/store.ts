@@ -61,7 +61,7 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 		);
 }
 
-export function findDiagram(userId: string, key: string): DiagramRecord | undefined {
+function findDiagram(userId: string, key: string): DiagramRecord | undefined {
 	return db
 		.select()
 		.from(diagram)
@@ -133,7 +133,7 @@ export async function createDiagram(
 			: {
 					status: 'error',
 					code: 'KEY_EXISTS',
-					message: `A diagram with key "${key}" already exists. Use diagram_get and diagram_edit, or pick another key.`
+					message: `A diagram with key "${key}" already exists with id "${existing.id}". Use diagram_get and diagram_edit with that id, or pick another key.`
 				};
 	}
 

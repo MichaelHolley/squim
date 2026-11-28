@@ -4,7 +4,6 @@ import { createTestUser } from '#lib/server/db/test-users.js';
 import {
 	commitRevision,
 	createDiagram,
-	findDiagram,
 	getDiagram,
 	getSnapshot,
 	listDiagrams,
@@ -31,14 +30,13 @@ async function create(owner: string, key: string, title: string): Promise<Diagra
 
 describe('createDiagram', () => {
 	it('is idempotent for the same key and scene, but refuses to overwrite a different scene', async () => {
-		const first = await createDiagram(alice, 'create-retry', 'init', scene('One'));
+		const first = await create(alice, 'create-retry', 'One');
 		const retry = await createDiagram(alice, 'create-retry', 'init', scene('One'));
 		const clash = await createDiagram(alice, 'create-retry', 'init', scene('Two'));
 
-		expect(first.status).toBe('saved');
-		expect(retry.status).toBe('existing');
+		expect(retry).toMatchObject({ status: 'existing', diagram: { id: first.id } });
 		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot(findDiagram(alice, 'create-retry'))?.title).toBe('One');
+		expect(getSnapshot(getDiagram(first.id, alice))?.title).toBe('One');
 	});
 });
 
@@ -48,8 +46,8 @@ describe('ownership', () => {
 		const theirs = await create(bob, 'shared-key', 'Bob');
 
 		expect(mine.id).not.toBe(theirs.id);
-		expect(getSnapshot(findDiagram(alice, 'shared-key'))?.title).toBe('Alice');
-		expect(getSnapshot(findDiagram(bob, 'shared-key'))?.title).toBe('Bob');
+		expect(getSnapshot(getDiagram(mine.id, alice))?.title).toBe('Alice');
+		expect(getSnapshot(getDiagram(theirs.id, bob))?.title).toBe('Bob');
 	});
 
 	it("hides other users' diagrams from listing and lookup by id", async () => {
