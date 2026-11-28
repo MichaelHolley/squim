@@ -26,8 +26,9 @@
 			<Canvas {diagram} />
 		{/key}
 	{:else}
-		<div class="grid size-full place-items-center">
-			<p class="animate-pulse text-sm text-slate-400">Waiting for an agent to draw…</p>
+		<div class="grid size-full place-content-center justify-items-center gap-4">
+			<p class="text-sm text-slate-500">This diagram doesn't exist or was deleted.</p>
+			<Button variant="outline" href={resolve('/(app)')}>All diagrams</Button>
 		</div>
 	{/if}
 </main>

@@ -26,12 +26,12 @@ const revisionColumns = {
 
 export type DiagramRecord = typeof diagram.$inferSelect;
 
-/** The single rule for who may read and write a diagram. */
+/** The single rule for who may read, write and delete a diagram. */
 export const canAccess = (userId: string): SQL => eq(diagram.ownerId, userId);
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
-	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT'; message: string };
+	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT' | 'NOT_FOUND'; message: string };
 
 export type DiagramListing = { diagram: DiagramRecord; latest: Revision; revisionCount: number };
 
@@ -92,6 +92,17 @@ export function getRevision(target: DiagramRecord, n?: number): Revision | undef
 		.orderBy(desc(revision.n))
 		.limit(1)
 		.get();
+}
+
+export function deleteDiagram(id: string, userId: string): DiagramRecord | undefined {
+	const target = db
+		.delete(diagram)
+		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.returning()
+		.get();
+
+	if (target) announce(target);
+	return target;
 }
 
 function glyphsFor(scene: Scene): Record<string, IconGlyph> {
@@ -183,7 +194,14 @@ export async function commitRevision(
 	const layout = await layoutScene(scene);
 
 	// Checked after the async layout so two concurrent edits can't both land on the same base.
-	const current = getRevision(target)!;
+	const current = getRevision(target);
+	if (!current) {
+		return {
+			status: 'error',
+			code: 'NOT_FOUND',
+			message: `Diagram "${target.id}" was deleted while this edit was being saved.`
+		};
+	}
 	if (current.n !== baseRevision) {
 		return {
 			status: 'error',
@@ -213,7 +231,7 @@ function announce(target: DiagramRecord) {
 
 export type ChangeFilter = { id: string } | { ownerId: string };
 
-/** Resolves with the changed diagram once one matching `filter` gets a new revision. */
+/** Resolves with the changed diagram once one matching `filter` gets a new revision or is deleted. */
 export function nextChange(filter: ChangeFilter, signal?: AbortSignal): Promise<DiagramRecord> {
 	return new Promise((resolve, reject) => {
 		const onChange = (event: Event) => {

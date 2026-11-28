@@ -53,6 +53,18 @@ describe('MCP tools', () => {
 		expect(text).toContain('api-db: api -> db "writes" [dashed]');
 	});
 
+	it('deletes a diagram by id for its owner', async () => {
+		const { id } = await createSample('delete');
+
+		const deleted = await call('diagram_delete', { id });
+		const after = await call('diagram_get', { id });
+
+		expect(deleted).toMatchObject({ isError: false });
+		expect(deleted.text).toContain(`Deleted diagram ${id}`);
+		expect(after).toMatchObject({ isError: true });
+		expect(after.text).toContain('NOT_FOUND');
+	});
+
 	it("keeps other users' diagrams invisible and lets them reuse the key", async () => {
 		const { id } = await createSample('private');
 
@@ -60,6 +72,7 @@ describe('MCP tools', () => {
 		const lookups = await Promise.all([
 			callAsBob('diagram_get', { id }),
 			callAsBob('diagram_export', { id }),
+			callAsBob('diagram_delete', { id }),
 			callAsBob('diagram_edit', {
 				id,
 				baseRevision: 1,

@@ -31,7 +31,7 @@
 </script>
 
 <a
-	href={resolve('/(app)/[id]', { id: diagram.id })}
+	href={resolve('/(app)/[id=diagramId]', { id: diagram.id })}
 	class="flex flex-col overflow-hidden rounded-sm bg-white shadow-[0_0_0_1px_#cbd5e1] outline-offset-4 transition-shadow hover:shadow-[0_0_0_1.5px_#60a5fa] focus-visible:outline-2 focus-visible:outline-blue-700"
 >
 	<div

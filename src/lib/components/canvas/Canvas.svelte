@@ -3,6 +3,8 @@
 	import { cubicOut } from 'svelte/easing';
 	import { on } from 'svelte/events';
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { removeDiagram } from '#lib/diagram.remote.js';
 	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import Button from '#lib/components/common/Button.svelte';
@@ -20,6 +22,19 @@
 	let clientWidth = $state(0);
 	let clientHeight = $state(0);
 	let svg = $state<SVGSVGElement>();
+	let deleting = $state(false);
+
+	async function deleteDiagram() {
+		if (!confirm(`Delete “${diagram.title}” and all its revisions? This cannot be undone.`)) return;
+
+		deleting = true;
+		try {
+			await removeDiagram(diagram.id);
+			await goto(resolve('/(app)'));
+		} finally {
+			deleting = false;
+		}
+	}
 
 	const fitted = Tween.of(
 		() => {
@@ -112,9 +127,12 @@
 		<Button variant="outline" type="button" onclick={() => (camera = null)}>Fit to view</Button>
 	{/if}
 	<Button
-		href="{resolve('/(app)/[id].svg', { id: diagram.id })}?revision={diagram.n}"
+		href="{resolve('/(app)/[id=diagramId].svg', { id: diagram.id })}?revision={diagram.n}"
 		download="{diagram.key}.svg"
 	>
 		Download SVG
+	</Button>
+	<Button variant="outline" type="button" pending={deleting ? 1 : 0} onclick={deleteDiagram}>
+		Delete
 	</Button>
 </div>

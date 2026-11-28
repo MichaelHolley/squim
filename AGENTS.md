@@ -9,6 +9,9 @@ Data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/mcp.ts`) 
 - `#lib/diagram/theme.ts` metrics feed both the server size estimate and the drawing; change them together, or text overflows its node.
 - Diagrams live in SQLite via Drizzle (`#lib/server/db/schema.ts`). After a schema change run `pnpm run db:generate` and `pnpm run db:migrate`. Server tests run against an in-memory database migrated from `drizzle/`.
 - Access is decided in one place, `canAccess` in `#lib/server/diagram/store.ts`. Lookups the caller can't access return `NOT_FOUND`, never a permission error, so other users' keys can't be probed. Remote functions and endpoints call `requireUser()` (`#lib/server/guard.ts`); pages live in the `(app)` route group, whose layout redirects to sign-in.
+- A statement that changes or removes a diagram carries `canAccess` in its own `WHERE`, so ownership never rests on an earlier lookup alone. Appending a revision to a diagram the caller just looked up through `canAccess` is the exception.
+- Every diagram id from outside is parsed with `diagramIdSchema`, never a bare `z.string()`: remote function and MCP tool inputs directly, route params through the `diagramId` matcher in `src/params.ts` (`[id=diagramId]`).
+- MCP tools that only read set `annotations: { readOnlyHint: true }`, so clients can auto-approve them and still ask before a write or `diagram_delete`.
 - `#lib` imports use the `.js` extension (`#lib/diagram/schema.js`).
 
 ## Project Configuration

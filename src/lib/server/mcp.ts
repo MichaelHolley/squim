@@ -7,6 +7,7 @@ import { toOutline } from './diagram/outline.ts';
 import {
 	commitRevision,
 	createDiagram,
+	deleteDiagram,
 	getDiagram,
 	getRevision,
 	getSnapshot,
@@ -31,6 +32,7 @@ const idParamSchema = diagramIdSchema.describe(
 	'Diagram id from diagram_find, an outline or the canvas URL, e.g. "k3x9m2p7q1ab"'
 );
 const revisionSchema = z.number().int().positive();
+const readOnly = { readOnlyHint: true };
 
 const formatIssues = (issues: DiagramIssue[]) =>
 	issues
@@ -59,6 +61,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_find',
 		{
 			title: 'Find diagrams',
+			annotations: readOnly,
 			description:
 				'List your diagrams with their ids, most recently edited first. Optional query matches key or title, ignoring case.',
 			inputSchema: {
@@ -108,6 +111,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_get',
 		{
 			title: 'Get diagram',
+			annotations: readOnly,
 			description:
 				'Read a diagram as an outline: header with the current revision, groups with their nested nodes, then edges as "id: from -> to". Use the revision number as baseRevision for diagram_edit.',
 			inputSchema: {
@@ -167,6 +171,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		'diagram_export',
 		{
 			title: 'Export diagram as SVG',
+			annotations: readOnly,
 			description:
 				'Render a diagram as a standalone SVG document. Returns the download URL and the SVG markup; write the markup to a .svg file to save it.',
 			inputSchema: {
@@ -182,6 +187,22 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			return text(
 				`Download: ${origin}/${snapshot.id}.svg?revision=${snapshot.n}\n\n${renderSvg(snapshot)}`
 			);
+		}
+	);
+
+	server.registerTool(
+		'diagram_delete',
+		{
+			title: 'Delete diagram',
+			description:
+				'Permanently delete a diagram and all its revisions. This cannot be undone, so only call it when the user asked for it.',
+			inputSchema: { id: idParamSchema }
+		},
+		({ id }) => {
+			const deleted = deleteDiagram(id, userId);
+			if (!deleted) return notFound(id);
+
+			return text(`Deleted diagram ${deleted.id} (key ${deleted.key}) and all its revisions.`);
 		}
 	);
 
