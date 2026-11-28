@@ -1,23 +1,27 @@
 import { getRequestEvent, query } from '$app/server';
 import { z } from 'zod';
-import { getSnapshot, listSummaries, nextChange } from '#lib/server/diagram/store.js';
+import { requireUser } from '#lib/server/guard.js';
+import { getDiagram, getSnapshot, listSummaries, nextChange } from '#lib/server/diagram/store.js';
 
-export const watchDiagram = query.live(z.string(), async function* (key) {
+export const watchDiagram = query.live(z.string(), async function* (id) {
+	const user = requireUser();
 	const { signal } = getRequestEvent().request;
+	const snapshot = () => getSnapshot(getDiagram(id, user.id));
 
-	yield getSnapshot(key);
+	yield snapshot();
 	while (!signal.aborted) {
-		await nextChange(key, signal);
-		yield getSnapshot(key);
+		await nextChange({ id }, signal);
+		yield snapshot();
 	}
 });
 
 export const watchDiagrams = query.live(async function* () {
+	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	yield listSummaries();
+	yield listSummaries(user.id);
 	while (!signal.aborted) {
-		await nextChange('*', signal);
-		yield listSummaries();
+		await nextChange({ ownerId: user.id }, signal);
+		yield listSummaries(user.id);
 	}
 });

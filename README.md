@@ -10,6 +10,7 @@ A live diagram canvas for AI agents. An agent describes a diagram through MCP: b
 - **Good-looking by default.** Agents choose _meaning_, not pixels: a shape (`cylinder` for a database, `diamond` for a decision) and a tone (`blue`, `green`, …). Squim owns the layout and the visual style, so every diagram is consistent and readable.
 - **Built for agents.** Agents edit with small, typed operations against a revision number. A bad edit saves nothing and returns every problem with a fix hint. Two agents editing at once get a conflict instead of overwriting each other's work.
 - **Nothing is lost.** Every edit creates a new revision; earlier versions are kept.
+- **Private by default.** Agents sign in to your squim account through OAuth, so every diagram they draw is yours alone. Disconnect an agent at any time.
 
 ## How it works
 
@@ -23,7 +24,7 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 
 | Tool             | What it does                                                        |
 | ---------------- | ------------------------------------------------------------------- |
-| `diagram_find`   | List diagrams, most recently edited first, optionally filtered      |
+| `diagram_find`   | List your diagrams, most recently edited first, optionally filtered |
 | `diagram_create` | Create a diagram from a full scene; returns the live canvas URL     |
 | `diagram_get`    | Read a diagram as a compact outline, including its current revision |
 | `diagram_edit`   | Apply a batch of operations on top of a known revision              |
@@ -42,11 +43,14 @@ pnpm run db:migrate
 pnpm dev
 ```
 
-1. Open http://localhost:5173 to see every diagram, newest first; `/<key>` shows one live. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at (`/<key>.svg`).
-2. Connect an MCP client to `http://localhost:5173/mcp` (streamable HTTP). In Claude Code, this repo's `.mcp.json` already registers it as `squim`; approve it when prompted.
-3. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
+1. Open http://localhost:5173 and create an account. GitHub sign-in appears once `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
+2. Add squim's MCP server to your agent. In Claude Code, this repo's `.mcp.json` already registers it as `squim`; elsewhere run `claude mcp add --transport http squim http://localhost:5173/mcp`. Cursor, VS Code and other clients that speak MCP over streamable HTTP work too.
+3. Authenticate: in Claude Code run `/mcp` and choose **Authenticate**. The browser opens, you sign in and allow the agent, and from then on it draws as you.
+4. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
-Create an account at `/sign-up`; GitHub sign-in appears once `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Diagrams aren't tied to accounts, so anyone with the URL can read and edit them.
+`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at. Diagrams are private to their owner: other accounts get a not-found, and two people can use the same diagram key. **Connected agents** lists every agent you allowed; disconnecting one cuts it off immediately.
+
+In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`.
 
 Diagrams are saved as append-only revisions in SQLite (`DATABASE_URL`, `local.db` by default). Delete the file and run `pnpm run db:migrate` to start fresh.
 
@@ -54,6 +58,7 @@ Diagrams are saved as append-only revisions in SQLite (`DATABASE_URL`, `local.db
 
 - [SvelteKit](https://svelte.dev/docs/kit) with Svelte 5 runes, [remote functions](https://svelte.dev/docs/kit/remote-functions) (`query.live`) and `adapter-node`
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [Better Auth](https://www.better-auth.com) for accounts and the MCP OAuth server (`@better-auth/mcp`, client ID metadata documents and dynamic client registration)
 - [elkjs](https://github.com/kieler/elkjs) for layout
 - SQLite via [Drizzle](https://orm.drizzle.team) and better-sqlite3
 - TypeScript, [Tailwind CSS](https://tailwindcss.com) v4, [Zod](https://zod.dev)

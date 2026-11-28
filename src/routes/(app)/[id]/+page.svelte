@@ -4,7 +4,7 @@
 
 	let { params } = $props();
 
-	const diagram = $derived(await watchDiagram(params.key));
+	const diagram = $derived(await watchDiagram(params.id));
 </script>
 
 <DiagramView {diagram} />

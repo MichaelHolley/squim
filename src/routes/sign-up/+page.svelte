@@ -9,7 +9,7 @@
 	let { data } = $props();
 </script>
 
-<AuthFrame title="Create an account" githubEnabled={data.githubEnabled}>
+<AuthFrame title="Create an account" github={data.githubEnabled ? data.next : undefined}>
 	<form {...signUp} class="grid gap-4">
 		<AuthField
 			label="Name"
@@ -33,12 +33,23 @@
 			minlength={8}
 			required
 		/>
+		{#if data.next.redirectTo}
+			<input {...signUp.fields.redirectTo.as('hidden', data.next.redirectTo)} />
+		{/if}
+		{#if data.next.oauthQuery}
+			<input {...signUp.fields.oauthQuery.as('hidden', data.next.oauthQuery)} />
+		{/if}
 		<FormIssues issues={signUp.fields.issues()} />
 		<Button pending={signUp.pending} class="w-full">Create account</Button>
 	</form>
 
 	{#snippet footer()}
 		Already have an account?
-		<a href={resolve('/sign-in')} class="text-slate-900 underline underline-offset-2">Sign in</a>
+		<a
+			href="{resolve('/sign-in')}{data.search}"
+			class="text-slate-900 underline underline-offset-2"
+		>
+			Sign in
+		</a>
 	{/snippet}
 </AuthFrame>

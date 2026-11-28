@@ -111,7 +111,7 @@
 		<Button type="button" onclick={() => (camera = null)}>Fit to view</Button>
 	{/if}
 	<Button
-		href="{resolve('/[key].svg', { key: diagram.key })}?revision={diagram.n}"
+		href="{resolve('/(app)/[id].svg', { id: diagram.id })}?revision={diagram.n}"
 		download="{diagram.key}.svg"
 	>
 		Download SVG

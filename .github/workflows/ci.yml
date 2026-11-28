@@ -11,6 +11,11 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # SvelteKit validates env vars at build and test time; these are placeholders, not deployed values.
+    env:
+      DATABASE_URL: ':memory:'
+      ORIGIN: http://localhost:5173
+      BETTER_AUTH_SECRET: ci-placeholder-secret-at-least-32-characters
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
