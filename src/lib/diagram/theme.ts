@@ -10,6 +10,7 @@ export const tones: Record<Tone, { fill: string; stroke: string; text: string; a
 };
 
 export const edgeColor = '#94a3b8';
+export const edgeHighlightColor = '#2563eb';
 export const edgeLabelColor = '#475569';
 
 export const fontFamily =

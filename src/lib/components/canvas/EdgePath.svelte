@@ -4,9 +4,27 @@
 	import { fade } from 'svelte/transition';
 	import type { DiagramEdge, Layout, Point } from '#lib/diagram/schema.js';
 	import { interpolatePoints, roundedPath } from '#lib/diagram/geometry.js';
-	import { edgeColor, edgeLabelColor, fontFamily, metrics } from '#lib/diagram/theme.js';
+	import {
+		edgeColor,
+		edgeHighlightColor,
+		edgeLabelColor,
+		fontFamily,
+		metrics
+	} from '#lib/diagram/theme.js';
 
-	let { edge, route }: { edge: DiagramEdge; route: Layout['edges'][string] } = $props();
+	let {
+		edge,
+		route,
+		interactive,
+		highlighted,
+		dimmed
+	}: {
+		edge: DiagramEdge;
+		route: Layout['edges'][string];
+		interactive: boolean;
+		highlighted: boolean;
+		dimmed: boolean;
+	} = $props();
 
 	const points = Tween.of(() => route.points, {
 		duration: 350,
@@ -27,19 +45,27 @@
 
 	const labelWidth = $derived((edge.label?.length ?? 0) * metrics.edgeLabelCharWidth + 16);
 	const labelHeight = metrics.edgeLabelSize + 10;
+
+	const path = $derived(roundedPath(points.current));
+	const marker = $derived(highlighted ? 'url(#arrow-highlight)' : 'url(#arrow)');
+	const textColor = $derived(highlighted ? edgeHighlightColor : edgeLabelColor);
 </script>
 
-<g in:fade={{ duration: 300, delay: 150 }}>
+<g in:fade={{ duration: 300, delay: 150 }} class="transition-opacity" opacity={dimmed ? 0.2 : 1}>
 	<path
-		d={roundedPath(points.current)}
+		d={path}
 		fill="none"
-		stroke={edgeColor}
-		stroke-width="1.5"
+		stroke={highlighted ? edgeHighlightColor : edgeColor}
+		stroke-width={highlighted ? 2.25 : 1.5}
 		stroke-dasharray={edge.style === 'dashed' ? '6 5' : undefined}
 		stroke-linecap="round"
-		marker-end={edge.arrow === 'none' ? undefined : 'url(#arrow)'}
-		marker-start={edge.arrow === 'both' ? 'url(#arrow)' : undefined}
+		marker-end={edge.arrow === 'none' ? undefined : marker}
+		marker-start={edge.arrow === 'both' ? marker : undefined}
 	/>
+	{#if interactive}
+		<!-- Wider than the visible line so it can be hovered, narrower than the layout's edge spacing. -->
+		<path d={path} fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke" />
+	{/if}
 
 	{#if edge.label && route.labelPos}
 		<g transform="translate({labelPos.current.x} {labelPos.current.y})">
@@ -50,7 +76,7 @@
 				height={labelHeight}
 				rx={labelHeight / 2}
 				fill="#ffffff"
-				stroke="#e2e8f0"
+				stroke={highlighted ? edgeHighlightColor : '#e2e8f0'}
 			/>
 			<text
 				y="0.5"
@@ -59,7 +85,7 @@
 				font-family={fontFamily}
 				font-size={metrics.edgeLabelSize}
 				font-weight="500"
-				fill={edgeLabelColor}
+				fill={textColor}
 			>
 				{edge.label}
 			</text>
@@ -75,7 +101,7 @@
 			font-family={fontFamily}
 			font-size={metrics.edgeLabelSize}
 			font-weight="500"
-			fill={edgeLabelColor}
+			fill={textColor}
 			stroke="#ffffff"
 			stroke-width="4"
 			stroke-linejoin="round"

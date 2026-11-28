@@ -48,7 +48,7 @@ pnpm dev
 3. Authenticate: in Claude Code run `/mcp` and choose **Authenticate**. The browser opens, you sign in and allow the agent, and from then on it draws as you.
 4. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
-`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, and use **Download SVG** to save the revision you're looking at. Diagrams are private to their owner: other accounts get a not-found, and two people can use the same diagram key. **Connected agents** lists every agent you allowed; disconnecting one cuts it off immediately.
+`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, and use **Download SVG** to save the revision you're looking at. Diagrams are private to their owner: other accounts get a not-found, and two people can use the same diagram key. **Connected agents** lists every agent you allowed; disconnecting one cuts it off immediately.
 
 In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`.
 

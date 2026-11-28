@@ -100,6 +100,7 @@
 >
 	<DiagramSvg
 		{diagram}
+		interactive
 		bind:element={svg}
 		class="size-full"
 		viewBox="{view.x} {view.y} {view.w} {view.h}"

@@ -1,18 +1,22 @@
 <script lang="ts">
 	import type { SVGAttributes } from 'svelte/elements';
 	import type { DiagramGroup, DiagramSnapshot } from '#lib/diagram/schema.js';
-	import { edgeColor } from '#lib/diagram/theme.js';
+	import { edgeColor, edgeHighlightColor } from '#lib/diagram/theme.js';
 	import EdgePath from './EdgePath.svelte';
 	import GroupFrame from './GroupFrame.svelte';
 	import NodeShape from './NodeShape.svelte';
 
+	type HoverTarget = { node: string } | { edge: string };
+
 	let {
 		diagram,
 		element = $bindable(),
+		interactive = false,
 		...rest
 	}: {
 		diagram: DiagramSnapshot;
 		element?: SVGSVGElement;
+		interactive?: boolean;
 	} & SVGAttributes<SVGSVGElement> = $props();
 
 	const groupDepth = (group: DiagramGroup): number => {
@@ -27,6 +31,28 @@
 	);
 	const edges = $derived(diagram.scene.edges.filter((e) => diagram.layout.edges[e.id]));
 	const nodes = $derived(diagram.scene.nodes.filter((n) => diagram.layout.nodes[n.id]));
+
+	let hovered = $state.raw<HoverTarget | null>(null);
+
+	const highlighted = $derived.by(() => {
+		const target = hovered;
+		if (!target) return [];
+
+		return edges
+			.filter((e) =>
+				'edge' in target ? e.id === target.edge : [e.from, e.to].includes(target.node)
+			)
+			.map((e) => e.id);
+	});
+
+	const hoverable = (target: HoverTarget) =>
+		interactive
+			? {
+					onpointerenter: () => (hovered = target),
+					// A held button means a pan, which keeps the highlight so a long edge can be followed.
+					onpointerleave: (event: PointerEvent) => !event.buttons && (hovered = null)
+				}
+			: {};
 </script>
 
 <svg
@@ -37,17 +63,24 @@
 	{...rest}
 >
 	<defs>
-		<marker
-			id="arrow"
-			viewBox="0 0 10 10"
-			refX="8.5"
-			refY="5"
-			markerWidth="7"
-			markerHeight="7"
-			orient="auto-start-reverse"
-		>
-			<path d="M 1 1.5 L 9 5 L 1 8.5 Q 2.5 5 1 1.5 Z" fill={edgeColor} />
-		</marker>
+		{#snippet arrow(id: string, color: string)}
+			<marker
+				{id}
+				viewBox="0 0 10 10"
+				refX="8.5"
+				refY="5"
+				markerUnits="userSpaceOnUse"
+				markerWidth="10.5"
+				markerHeight="10.5"
+				orient="auto-start-reverse"
+			>
+				<path d="M 1 1.5 L 9 5 L 1 8.5 Q 2.5 5 1 1.5 Z" fill={color} />
+			</marker>
+		{/snippet}
+		{@render arrow('arrow', edgeColor)}
+		{#if interactive}
+			{@render arrow('arrow-highlight', edgeHighlightColor)}
+		{/if}
 		<filter id="node-shadow" x="-20%" y="-20%" width="140%" height="160%">
 			<feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.06" />
 			<feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06" />
@@ -58,13 +91,23 @@
 		<GroupFrame {group} box={diagram.layout.groups[group.id]} />
 	{/each}
 	{#each edges as edge (edge.id)}
-		<EdgePath {edge} route={diagram.layout.edges[edge.id]} />
+		<g role="presentation" {...hoverable({ edge: edge.id })}>
+			<EdgePath
+				{edge}
+				route={diagram.layout.edges[edge.id]}
+				{interactive}
+				highlighted={highlighted.includes(edge.id)}
+				dimmed={highlighted.length > 0 && !highlighted.includes(edge.id)}
+			/>
+		</g>
 	{/each}
 	{#each nodes as node (node.id)}
-		<NodeShape
-			{node}
-			box={diagram.layout.nodes[node.id]}
-			glyph={node.icon ? diagram.icons[node.icon] : undefined}
-		/>
+		<g role="presentation" {...hoverable({ node: node.id })}>
+			<NodeShape
+				{node}
+				box={diagram.layout.nodes[node.id]}
+				glyph={node.icon ? diagram.icons[node.icon] : undefined}
+			/>
+		</g>
 	{/each}
 </svg>
