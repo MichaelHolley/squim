@@ -1,0 +1,1 @@
+ALTER TABLE `diagram` ADD `public` integer DEFAULT false NOT NULL;

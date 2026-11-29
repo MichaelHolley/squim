@@ -202,3 +202,5 @@ export type DiagramSnapshot = {
 	layout: Layout;
 	icons: Record<string, IconGlyph>;
 };
+
+export type DiagramView = DiagramSnapshot & { public: boolean; canEdit: boolean };

@@ -10,6 +10,7 @@ export const diagram = sqliteTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		key: text('key').notNull(),
+		public: integer('public', { mode: 'boolean' }).notNull().default(false),
 		createdAt: text('created_at').notNull()
 	},
 	(table) => [uniqueIndex('diagram_owner_key_idx').on(table.ownerId, table.key)]

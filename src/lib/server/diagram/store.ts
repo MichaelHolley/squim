@@ -1,9 +1,10 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, desc, eq, max, type SQL } from 'drizzle-orm';
+import { and, desc, eq, max, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
 	diagramIdLength,
 	type DiagramSnapshot,
+	type DiagramView,
 	type IconGlyph,
 	type Revision,
 	type Scene
@@ -27,8 +28,16 @@ const revisionColumns = {
 
 export type DiagramRecord = typeof diagram.$inferSelect;
 
-/** The single rule for who may read, write and delete a diagram. */
-export const canAccess = (userId: string): SQL => eq(diagram.ownerId, userId);
+export type Access = 'view' | 'history' | 'edit' | 'delete';
+
+/**
+ * The single rule for who may do what with a diagram. `view` is its latest revision, open to anyone once
+ * it is public; earlier revisions, edits, visibility and deletion stay with the owner.
+ */
+export function canAccess(userId: string | undefined, access: Access): SQL {
+	const owns = userId ? eq(diagram.ownerId, userId) : sql`0`;
+	return access === 'view' ? or(owns, eq(diagram.public, true))! : owns;
+}
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
@@ -47,7 +56,7 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 		.select({ diagram, ...revisionColumns })
 		.from(diagram)
 		.innerJoin(revision, and(eq(revision.diagramId, diagram.id), eq(revision.n, latestN)))
-		.where(canAccess(userId))
+		.where(canAccess(userId, 'edit'))
 		.orderBy(desc(revision.at))
 		.all();
 
@@ -71,11 +80,15 @@ function findDiagram(userId: string, key: string): DiagramRecord | undefined {
 		.get();
 }
 
-export function getDiagram(id: string, userId: string): DiagramRecord | undefined {
+export function getDiagram(
+	id: string,
+	userId: string | undefined,
+	access: Access
+): DiagramRecord | undefined {
 	return db
 		.select()
 		.from(diagram)
-		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.where(and(eq(diagram.id, id), canAccess(userId, access)))
 		.get();
 }
 
@@ -93,7 +106,23 @@ export function getRevision(target: DiagramRecord, n?: number): Revision | undef
 export function deleteDiagram(id: string, userId: string): DiagramRecord | undefined {
 	const target = db
 		.delete(diagram)
-		.where(and(eq(diagram.id, id), canAccess(userId)))
+		.where(and(eq(diagram.id, id), canAccess(userId, 'delete')))
+		.returning()
+		.get();
+
+	if (target) announce(target);
+	return target;
+}
+
+export function setVisibility(
+	id: string,
+	userId: string,
+	isPublic: boolean
+): DiagramRecord | undefined {
+	const target = db
+		.update(diagram)
+		.set({ public: isPublic })
+		.where(and(eq(diagram.id, id), canAccess(userId, 'edit')))
 		.returning()
 		.get();
 
@@ -121,6 +150,15 @@ function toSnapshot(target: DiagramRecord, revision: Revision): DiagramSnapshot 
 export function getSnapshot(target: DiagramRecord | undefined, n?: number): DiagramSnapshot | null {
 	const found = target && getRevision(target, n);
 	return target && found ? toSnapshot(target, found) : null;
+}
+
+/** The latest revision as `userId` may see it, or `null` when they can't view the diagram. */
+export function viewDiagram(id: string, userId: string | undefined): DiagramView | null {
+	const target = getDiagram(id, userId, 'view');
+	const snapshot = getSnapshot(target);
+	if (!target || !snapshot) return null;
+
+	return { ...snapshot, public: target.public, canEdit: !!getDiagram(id, userId, 'edit') };
 }
 
 export type DiagramSummary = DiagramSnapshot & { at: string };
@@ -158,6 +196,7 @@ export async function createDiagram(
 		id: generateRandomString(diagramIdLength, 'a-z', '0-9'),
 		ownerId: userId,
 		key,
+		public: false,
 		createdAt: now
 	};
 	const first: Revision = { n: 1, at: now, message, scene, layout };

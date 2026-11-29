@@ -120,7 +120,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		({ id, revision }) => {
-			const diagram = getDiagram(id, userId);
+			const diagram = getDiagram(id, userId, 'history');
 			if (!diagram) return notFound(id);
 
 			const target = getRevision(diagram, revision);
@@ -150,7 +150,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		async ({ id, baseRevision, message, ops }) => {
-			const diagram = getDiagram(id, userId);
+			const diagram = getDiagram(id, userId, 'edit');
 			if (!diagram) return notFound(id);
 
 			const latest = getRevision(diagram)!;
@@ -180,7 +180,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		({ id, revision }) => {
-			const snapshot = getSnapshot(getDiagram(id, userId), revision);
+			const snapshot = getSnapshot(getDiagram(id, userId, 'history'), revision);
 			if (!snapshot)
 				return failure(`NOT_FOUND: No diagram "${id}" at revision ${revision ?? 'latest'}`);
 

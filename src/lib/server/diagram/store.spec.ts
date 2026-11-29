@@ -13,6 +13,8 @@ import {
 	getSnapshot,
 	listDiagrams,
 	nextChange,
+	setVisibility,
+	viewDiagram,
 	watchChanges,
 	type DiagramRecord
 } from './store.ts';
@@ -44,7 +46,7 @@ describe('createDiagram', () => {
 		expect(first.status).toBe('saved');
 		expect(retry).toMatchObject({ status: 'existing', diagram: { id: first.diagram.id } });
 		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot(getDiagram(first.diagram.id, alice))?.title).toBe('One');
+		expect(getSnapshot(getDiagram(first.diagram.id, alice, 'view'))?.title).toBe('One');
 	});
 });
 
@@ -54,16 +56,69 @@ describe('ownership', () => {
 		const theirs = await create(bob, 'shared-key', 'Bob');
 
 		expect(mine.id).not.toBe(theirs.id);
-		expect(getSnapshot(getDiagram(mine.id, alice))?.title).toBe('Alice');
-		expect(getSnapshot(getDiagram(theirs.id, bob))?.title).toBe('Bob');
+		expect(getSnapshot(getDiagram(mine.id, alice, 'view'))?.title).toBe('Alice');
+		expect(getSnapshot(getDiagram(theirs.id, bob, 'view'))?.title).toBe('Bob');
 	});
 
 	it("hides other users' diagrams from listing and lookup by id", async () => {
 		const secret = await create(alice, 'secret', 'Secret');
 
 		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(secret.id);
-		expect(getDiagram(secret.id, bob)).toBeUndefined();
-		expect(getDiagram(secret.id, alice)?.key).toBe('secret');
+		expect(getDiagram(secret.id, bob, 'view')).toBeUndefined();
+		expect(getDiagram(secret.id, alice, 'view')?.key).toBe('secret');
+	});
+});
+
+describe('visibility', () => {
+	const levels = ['view', 'history', 'edit', 'delete'] as const;
+	const allowed = (id: string, userId: string | undefined) =>
+		levels.filter((access) => getDiagram(id, userId, access));
+
+	it('makes a new diagram private: only its owner can reach it at any level', async () => {
+		const fresh = await create(alice, 'fresh-private', 'Fresh');
+
+		expect(allowed(fresh.id, alice)).toEqual(levels);
+		expect(allowed(fresh.id, bob)).toEqual([]);
+		expect(allowed(fresh.id, undefined)).toEqual([]);
+		expect(viewDiagram(fresh.id, bob)).toBeNull();
+	});
+
+	it('lets anyone view only the latest revision of a public diagram', async () => {
+		const shown = await create(alice, 'shown', 'V1');
+		await commitRevision(shown, 1, 'edit', scene('V2'));
+		setVisibility(shown.id, alice, true);
+
+		expect(allowed(shown.id, alice)).toEqual(levels);
+		expect(allowed(shown.id, bob)).toEqual(['view']);
+		expect(allowed(shown.id, undefined)).toEqual(['view']);
+		expect(viewDiagram(shown.id, undefined)).toMatchObject({ n: 2, public: true, canEdit: false });
+		expect(viewDiagram(shown.id, alice)).toMatchObject({ n: 2, canEdit: true });
+	});
+
+	it('keeps a public diagram out of other users’ listings', async () => {
+		const shown = await create(alice, 'shown-unlisted', 'Shown');
+		setVisibility(shown.id, alice, true);
+
+		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(shown.id);
+	});
+
+	it("refuses other users' attempts to delete or change the visibility of a public diagram", async () => {
+		const shown = await create(alice, 'shown-guarded', 'Shown');
+		setVisibility(shown.id, alice, true);
+
+		expect(setVisibility(shown.id, bob, false)).toBeUndefined();
+		expect(deleteDiagram(shown.id, bob)).toBeUndefined();
+		expect(getDiagram(shown.id, alice, 'view')?.public).toBe(true);
+	});
+
+	it('hides a diagram again once its owner makes it private, and notifies watchers', async () => {
+		const shown = await create(alice, 'shown-then-hidden', 'Shown');
+		setVisibility(shown.id, alice, true);
+		const change = nextChange({ id: shown.id });
+
+		expect(setVisibility(shown.id, alice, false)?.public).toBe(false);
+		await expect(change).resolves.toMatchObject({ id: shown.id });
+		expect(allowed(shown.id, bob)).toEqual([]);
 	});
 });
 
@@ -118,7 +173,7 @@ describe('deleteDiagram', () => {
 		const diagramChange = nextChange({ id: doomed.id });
 
 		expect(deleteDiagram(doomed.id, alice)?.id).toBe(doomed.id);
-		expect(getDiagram(doomed.id, alice)).toBeUndefined();
+		expect(getDiagram(doomed.id, alice, 'view')).toBeUndefined();
 		expect(revisionsOf(doomed.id)).toEqual([]);
 		await expect(ownerChange).resolves.toMatchObject({ id: doomed.id });
 		await expect(diagramChange).resolves.toMatchObject({ id: doomed.id });
@@ -128,7 +183,7 @@ describe('deleteDiagram', () => {
 		const kept = await create(alice, 'kept', 'Kept');
 
 		expect(deleteDiagram(kept.id, bob)).toBeUndefined();
-		expect(getSnapshot(getDiagram(kept.id, alice))?.title).toBe('Kept');
+		expect(getSnapshot(getDiagram(kept.id, alice, 'view'))?.title).toBe('Kept');
 		expect(revisionsOf(kept.id)).toHaveLength(1);
 	});
 
@@ -180,7 +235,7 @@ describe('watchChanges', () => {
 		const watch = watchChanges(
 			{ id: watched.id },
 			new AbortController().signal,
-			() => getSnapshot(getDiagram(watched.id, alice))?.title
+			() => getSnapshot(getDiagram(watched.id, alice, 'view'))?.title
 		);
 
 		await expect(watch.next()).resolves.toEqual({ value: 'L1', done: false });
