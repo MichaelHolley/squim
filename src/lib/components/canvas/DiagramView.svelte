@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
+	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { resolve } from '$app/paths';
 	import Canvas from './Canvas.svelte';
 	import Button from '#lib/components/common/Button.svelte';
 
-	let { diagram }: { diagram: DiagramSnapshot | null } = $props();
+	let { diagram }: { diagram: DiagramView | null } = $props();
 </script>
 
 <svelte:head>
@@ -20,7 +20,9 @@
 				All diagrams
 			</Button>
 			<h1 class="text-base font-semibold text-slate-800">{diagram.title}</h1>
-			<span class="font-mono text-xs text-slate-400">{diagram.key} · rev {diagram.n}</span>
+			<span class="font-mono text-xs text-slate-400">
+				{diagram.key} · rev {diagram.n}{diagram.public ? ' · public' : ''}
+			</span>
 		</div>
 		{#key diagram.id}
 			<Canvas {diagram} />

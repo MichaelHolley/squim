@@ -2,6 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser } from '#lib/server/db/test-users.js';
+import { setVisibility } from '#lib/server/diagram/store.js';
 import { createMcpServer } from './mcp.ts';
 
 async function connectAs(userId: string) {
@@ -20,9 +21,11 @@ async function connectAs(userId: string) {
 
 let call: Awaited<ReturnType<typeof connectAs>>;
 let callAsBob: typeof call;
+let alice: string;
 
 beforeAll(async () => {
-	call = await connectAs(createTestUser('alice'));
+	alice = createTestUser('alice');
+	call = await connectAs(alice);
 	callAsBob = await connectAs(createTestUser('bob'));
 });
 
@@ -65,8 +68,9 @@ describe('MCP tools', () => {
 		expect(after.text).toContain('NOT_FOUND');
 	});
 
-	it("keeps other users' diagrams invisible and lets them reuse the key", async () => {
-		const { id } = await createSample('private');
+	it("keeps other users' diagrams invisible, even public ones, and lets them reuse the key", async () => {
+		const { id } = await createSample('shared');
+		expect(setVisibility(id, alice, true)?.public).toBe(true);
 
 		const found = await callAsBob('diagram_find', {});
 		const lookups = await Promise.all([
@@ -80,7 +84,7 @@ describe('MCP tools', () => {
 				ops: [{ op: 'setTitle', title: 'Mine now' }]
 			})
 		]);
-		const bobsOwn = await createSample('private', callAsBob);
+		const bobsOwn = await createSample('shared', callAsBob);
 		const aliceView = await call('diagram_get', { id });
 
 		expect(found.text).not.toContain(id);

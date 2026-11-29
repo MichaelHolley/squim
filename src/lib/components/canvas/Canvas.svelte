@@ -4,15 +4,15 @@
 	import { on } from 'svelte/events';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import { removeDiagram } from '#lib/diagram.remote.js';
-	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
+	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
+	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
-	let { diagram }: { diagram: DiagramSnapshot } = $props();
+	let { diagram }: { diagram: DiagramView } = $props();
 
 	const MAX_FIT_ZOOM = 1.4;
 	const MIN_ZOOM = 0.1;
@@ -23,6 +23,28 @@
 	let clientHeight = $state(0);
 	let svg = $state<SVGSVGElement>();
 	let deleting = $state(false);
+	let publishing = $state(false);
+
+	const svgHref = $derived(
+		resolve('/(app)/[id=diagramId].svg', { id: diagram.id }) +
+			(diagram.canEdit ? `?revision=${diagram.n}` : '')
+	);
+
+	async function toggleVisibility() {
+		const makePublic = !diagram.public;
+		if (
+			makePublic &&
+			!confirm(`Make “${diagram.title}” public? Anyone with its URL can view its latest revision.`)
+		)
+			return;
+
+		publishing = true;
+		try {
+			await changeVisibility({ id: diagram.id, public: makePublic });
+		} finally {
+			publishing = false;
+		}
+	}
 
 	async function deleteDiagram() {
 		if (!confirm(`Delete “${diagram.title}” and all its revisions? This cannot be undone.`)) return;
@@ -126,13 +148,13 @@
 	{#if camera}
 		<Button variant="outline" type="button" onclick={() => (camera = null)}>Fit to view</Button>
 	{/if}
-	<Button
-		href="{resolve('/(app)/[id=diagramId].svg', { id: diagram.id })}?revision={diagram.n}"
-		download="{diagram.key}.svg"
-	>
-		Download SVG
-	</Button>
-	<Button variant="outline" type="button" pending={deleting ? 1 : 0} onclick={deleteDiagram}>
-		Delete
-	</Button>
+	<Button href={svgHref} download="{diagram.key}.svg">Download SVG</Button>
+	{#if diagram.canEdit}
+		<Button variant="outline" type="button" pending={publishing ? 1 : 0} onclick={toggleVisibility}>
+			{diagram.public ? 'Make private' : 'Make public'}
+		</Button>
+		<Button variant="outline" type="button" pending={deleting ? 1 : 0} onclick={deleteDiagram}>
+			Delete
+		</Button>
+	{/if}
 </div>

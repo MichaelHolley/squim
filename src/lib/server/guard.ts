@@ -29,8 +29,10 @@ export function continuationFrom(url: URL): Continuation {
 	return redirectTo.success ? { redirectTo: redirectTo.data } : {};
 }
 
+export const getUser = (): User | undefined => getRequestEvent().locals.user;
+
 export function requireUser(): User {
-	const { user } = getRequestEvent().locals;
+	const user = getUser();
 	if (!user) error(401, 'Sign in to see your diagrams');
 	return user;
 }
