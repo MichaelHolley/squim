@@ -9,6 +9,7 @@
 	import { metrics } from '#lib/diagram/theme.js';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
+	import SharePanel from './SharePanel.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
@@ -24,6 +25,7 @@
 	let svg = $state<SVGSVGElement>();
 	let deleting = $state(false);
 	let publishing = $state(false);
+	let sharing = $state(false);
 
 	const svgHref = $derived(
 		resolve('/(app)/[id=diagramId].svg', { id: diagram.id }) +
@@ -153,8 +155,24 @@
 		<Button variant="outline" type="button" pending={publishing ? 1 : 0} onclick={toggleVisibility}>
 			{diagram.public ? 'Make private' : 'Make public'}
 		</Button>
+		<Button
+			variant="outline"
+			type="button"
+			aria-expanded={sharing}
+			onclick={() => (sharing = !sharing)}
+		>
+			Share{diagram.members.length > 1 ? ` · ${diagram.members.length - 1}` : ''}
+		</Button>
+	{/if}
+	{#if diagram.canDelete}
 		<Button variant="outline" type="button" pending={deleting ? 1 : 0} onclick={deleteDiagram}>
 			Delete
 		</Button>
 	{/if}
 </div>
+
+{#if sharing && diagram.canEdit}
+	<div class="absolute top-18 right-5 z-10">
+		<SharePanel {diagram} />
+	</div>
+{/if}

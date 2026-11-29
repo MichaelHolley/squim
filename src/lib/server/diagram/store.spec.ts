@@ -3,9 +3,10 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
-import { revision } from '#lib/server/db/schema.js';
+import { revision, user } from '#lib/server/db/schema.js';
 import { createTestUser } from '#lib/server/db/test-users.js';
 import {
+	addEditor,
 	commitRevision,
 	createDiagram,
 	deleteDiagram,
@@ -13,6 +14,7 @@ import {
 	getSnapshot,
 	listDiagrams,
 	nextChange,
+	removeEditor,
 	setVisibility,
 	viewDiagram,
 	watchChanges,
@@ -24,11 +26,16 @@ const scene = (title: string, nodeIds: string[] = ['a']) =>
 
 let alice: string;
 let bob: string;
+let carol: string;
 
 beforeAll(() => {
 	alice = createTestUser('alice');
 	bob = createTestUser('bob');
+	carol = createTestUser('carol');
 });
+
+const emailOf = (userId: string) =>
+	db.select({ email: user.email }).from(user).where(eq(user.id, userId)).get()!.email;
 
 async function create(owner: string, key: string, title: string): Promise<DiagramRecord> {
 	const result = await createDiagram(owner, key, 'init', scene(title));
@@ -85,7 +92,7 @@ describe('visibility', () => {
 
 	it('lets anyone view only the latest revision of a public diagram', async () => {
 		const shown = await create(alice, 'shown', 'V1');
-		await commitRevision(shown, 1, 'edit', scene('V2'));
+		await commitRevision(shown, alice, 1, 'edit', scene('V2'));
 		setVisibility(shown.id, alice, true);
 
 		expect(allowed(shown.id, alice)).toEqual(levels);
@@ -122,10 +129,96 @@ describe('visibility', () => {
 	});
 });
 
+describe('sharing', () => {
+	const levels = ['view', 'history', 'edit', 'delete'] as const;
+	const allowed = (id: string, userId: string | undefined) =>
+		levels.filter((access) => getDiagram(id, userId, access));
+
+	async function shared(key: string) {
+		const target = await create(alice, key, 'Shared');
+		expect(addEditor(target.id, alice, emailOf(bob).toUpperCase())).toBeNull();
+		return target;
+	}
+
+	it('gives an editor every right but deletion, and nothing to anyone else', async () => {
+		const target = await shared('share-rights');
+
+		expect(allowed(target.id, bob)).toEqual(['view', 'history', 'edit']);
+		expect(allowed(target.id, carol)).toEqual([]);
+		expect(deleteDiagram(target.id, bob)).toBeUndefined();
+		expect(setVisibility(target.id, bob, true)?.public).toBe(true);
+		expect(viewDiagram(target.id, bob)).toMatchObject({ canEdit: true, canDelete: false });
+		expect(viewDiagram(target.id, carol)?.members).toEqual([]);
+	});
+
+	it('lists shared diagrams with their owner, while the editor keeps their own key', async () => {
+		const target = await shared('share-key');
+		const own = await create(bob, 'share-key', 'Bob’s');
+
+		const listing = listDiagrams(bob).filter((d) => d.diagram.key === 'share-key');
+
+		expect(own.id).not.toBe(target.id);
+		expect(listing.map((d) => [d.diagram.id, d.sharedBy])).toEqual(
+			expect.arrayContaining([
+				[target.id, 'alice'],
+				[own.id, null]
+			])
+		);
+	});
+
+	it('lets editors add and remove editors, but never the owner', async () => {
+		const target = await shared('share-manage');
+
+		expect(addEditor(target.id, bob, emailOf(carol))).toBeNull();
+		expect(addEditor(target.id, bob, emailOf(alice))).toMatchObject({ code: 'OWNER' });
+		expect(addEditor(target.id, bob, 'nobody@squim.test')).toMatchObject({ code: 'NO_ACCOUNT' });
+		removeEditor(target.id, carol, alice);
+		removeEditor(target.id, carol, bob);
+
+		expect(viewDiagram(target.id, carol)?.members.map((m) => [m.id, m.role])).toEqual([
+			[alice, 'owner'],
+			[carol, 'editor']
+		]);
+		expect(allowed(target.id, alice)).toEqual(levels);
+		expect(allowed(target.id, bob)).toEqual([]);
+	});
+
+	it('refuses to share or unshare for users without edit access', async () => {
+		const target = await shared('share-outsider');
+
+		expect(addEditor(target.id, carol, emailOf(carol))).toMatchObject({ code: 'NOT_FOUND' });
+		expect(removeEditor(target.id, carol, bob)).toBeUndefined();
+		expect(allowed(target.id, bob)).toEqual(['view', 'history', 'edit']);
+	});
+
+	it("notifies an editor's overview when access is granted and removed", async () => {
+		const target = await create(alice, 'share-live', 'Live');
+
+		const granted = nextChange({ userId: bob });
+		addEditor(target.id, alice, emailOf(bob));
+		await expect(granted).resolves.toMatchObject({ id: target.id });
+
+		const removed = nextChange({ userId: bob });
+		removeEditor(target.id, alice, bob);
+		await expect(removed).resolves.toMatchObject({ id: target.id });
+		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(target.id);
+	});
+
+	it('saves nothing from an edit still in layout when its editor is removed', async () => {
+		const target = await shared('share-removed-mid-edit');
+
+		const edit = commitRevision(target, bob, 1, 'edit', scene('V2'));
+		removeEditor(target.id, alice, bob);
+
+		await expect(edit).resolves.toMatchObject({ status: 'error', code: 'NOT_FOUND' });
+		expect(getSnapshot(target)?.n).toBe(1);
+	});
+});
+
 describe('commitRevision', () => {
 	it('appends a revision and keeps earlier ones readable', async () => {
 		const history = await create(alice, 'history', 'V1');
-		const result = await commitRevision(history, 1, 'rename', scene('V2'));
+		const result = await commitRevision(history, alice, 1, 'rename', scene('V2'));
 
 		expect(result).toMatchObject({ status: 'saved', revision: { n: 2 } });
 		expect(getSnapshot(history)?.title).toBe('V2');
@@ -134,7 +227,7 @@ describe('commitRevision', () => {
 
 	it('lists each diagram once, at its latest revision', async () => {
 		const listed = await create(alice, 'listed', 'V1');
-		await commitRevision(listed, 1, 'rename', scene('V2'));
+		await commitRevision(listed, alice, 1, 'rename', scene('V2'));
 
 		const rows = listDiagrams(alice).filter((d) => d.diagram.id === listed.id);
 
@@ -143,7 +236,7 @@ describe('commitRevision', () => {
 
 	it('does not create a revision when the scene is unchanged', async () => {
 		const noop = await create(alice, 'noop', 'Same');
-		const result = await commitRevision(noop, 1, 'nothing', scene('Same'));
+		const result = await commitRevision(noop, alice, 1, 'nothing', scene('Same'));
 
 		expect(result).toMatchObject({ status: 'noop', revision: { n: 1 } });
 	});
@@ -152,8 +245,8 @@ describe('commitRevision', () => {
 		const race = await create(alice, 'race', 'Base');
 
 		const results = await Promise.all([
-			commitRevision(race, 1, 'left', scene('Left', ['a', 'b'])),
-			commitRevision(race, 1, 'right', scene('Right', ['a', 'c']))
+			commitRevision(race, alice, 1, 'left', scene('Left', ['a', 'b'])),
+			commitRevision(race, alice, 1, 'right', scene('Right', ['a', 'c']))
 		]);
 
 		expect(results.map((r) => r.status).sort()).toEqual(['error', 'saved']);
@@ -168,8 +261,8 @@ describe('deleteDiagram', () => {
 
 	it('removes the diagram and all its revisions for its owner, and notifies watchers', async () => {
 		const doomed = await create(alice, 'doomed', 'V1');
-		await commitRevision(doomed, 1, 'edit', scene('V2'));
-		const ownerChange = nextChange({ ownerId: alice });
+		await commitRevision(doomed, alice, 1, 'edit', scene('V2'));
+		const ownerChange = nextChange({ userId: alice });
 		const diagramChange = nextChange({ id: doomed.id });
 
 		expect(deleteDiagram(doomed.id, alice)?.id).toBe(doomed.id);
@@ -190,7 +283,7 @@ describe('deleteDiagram', () => {
 	it('turns an edit still in layout when the diagram is deleted into NOT_FOUND', async () => {
 		const doomed = await create(alice, 'deleted-mid-edit', 'V1');
 
-		const edit = commitRevision(doomed, 1, 'edit', scene('V2'));
+		const edit = commitRevision(doomed, alice, 1, 'edit', scene('V2'));
 		deleteDiagram(doomed.id, alice);
 
 		await expect(edit).resolves.toMatchObject({ status: 'error', code: 'NOT_FOUND' });
@@ -205,19 +298,19 @@ describe('nextChange', () => {
 		const elsewhere = await create(bob, 'elsewhere', 'E1');
 
 		const watchedChange = nextChange({ id: watched.id });
-		const aliceChange = nextChange({ ownerId: alice });
+		const aliceChange = nextChange({ userId: alice });
 
-		await commitRevision(elsewhere, 1, 'edit', scene('E2'));
-		await commitRevision(other, 1, 'edit', scene('O2'));
+		await commitRevision(elsewhere, bob, 1, 'edit', scene('E2'));
+		await commitRevision(other, alice, 1, 'edit', scene('O2'));
 		await expect(aliceChange).resolves.toMatchObject({ id: other.id });
 
-		await commitRevision(watched, 1, 'edit', scene('W2'));
+		await commitRevision(watched, alice, 1, 'edit', scene('W2'));
 		await expect(watchedChange).resolves.toMatchObject({ id: watched.id });
 	});
 
 	it('resolves without a change when the watcher disconnects', async () => {
 		const controller = new AbortController();
-		const change = nextChange({ ownerId: alice }, controller.signal);
+		const change = nextChange({ userId: alice }, controller.signal);
 
 		controller.abort(new Error('closed'));
 
@@ -239,14 +332,14 @@ describe('watchChanges', () => {
 		);
 
 		await expect(watch.next()).resolves.toEqual({ value: 'L1', done: false });
-		await commitRevision(watched, 1, 'edit', scene('L2'));
+		await commitRevision(watched, alice, 1, 'edit', scene('L2'));
 		await expect(watch.next()).resolves.toEqual({ value: 'L2', done: false });
 		await watch.return();
 	});
 
 	it('stops listening when closed at a yield', async () => {
 		const before = changeListeners();
-		const watch = watchChanges({ ownerId: alice }, new AbortController().signal, () => null);
+		const watch = watchChanges({ userId: alice }, new AbortController().signal, () => null);
 
 		await watch.next();
 		expect(changeListeners()).toBe(before + 1);

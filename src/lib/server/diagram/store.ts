@@ -1,16 +1,17 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, desc, eq, max, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, max, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
 	diagramIdLength,
 	type DiagramSnapshot,
 	type DiagramView,
 	type IconGlyph,
+	type Member,
 	type Revision,
 	type Scene
 } from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
-import { diagram, revision } from '#lib/server/db/schema.js';
+import { diagram, diagramEditor, revision, user } from '#lib/server/db/schema.js';
 import { icons } from './icons.ts';
 import { layoutScene } from './layout.ts';
 
@@ -32,18 +33,32 @@ export type Access = 'view' | 'history' | 'edit' | 'delete';
 
 /**
  * The single rule for who may do what with a diagram. `view` is its latest revision, open to anyone once
- * it is public; earlier revisions, edits, visibility and deletion stay with the owner.
+ * it is public; earlier revisions, edits, visibility and editors are for the owner and editors;
+ * deletion stays with the owner.
  */
 export function canAccess(userId: string | undefined, access: Access): SQL {
-	const owns = userId ? eq(diagram.ownerId, userId) : sql`0`;
-	return access === 'view' ? or(owns, eq(diagram.public, true))! : owns;
+	const isPublic = eq(diagram.public, true);
+	if (!userId) return access === 'view' ? isPublic : sql`0`;
+
+	const owns = eq(diagram.ownerId, userId);
+	if (access === 'delete') return owns;
+
+	const edits = exists(
+		db
+			.select({ one: sql`1` })
+			.from(diagramEditor)
+			.where(and(eq(diagramEditor.diagramId, diagram.id), eq(diagramEditor.userId, userId)))
+	);
+	const member = or(owns, edits)!;
+	return access === 'view' ? or(member, isPublic)! : member;
 }
 
 export type CommitResult =
 	| { status: 'saved' | 'noop' | 'existing'; diagram: DiagramRecord; revision: Revision }
 	| { status: 'error'; code: 'KEY_EXISTS' | 'REVISION_CONFLICT' | 'NOT_FOUND'; message: string };
 
-export type DiagramListing = { diagram: DiagramRecord; latest: Revision };
+/** `sharedBy` is the owner's name when the diagram was shared with the caller, `null` when it is theirs. */
+export type DiagramListing = { diagram: DiagramRecord; latest: Revision; sharedBy: string | null };
 
 export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 	const other = alias(revision, 'other');
@@ -53,9 +68,10 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 		.where(eq(other.diagramId, diagram.id));
 
 	const rows = db
-		.select({ diagram, ...revisionColumns })
+		.select({ diagram, ownerName: user.name, ...revisionColumns })
 		.from(diagram)
 		.innerJoin(revision, and(eq(revision.diagramId, diagram.id), eq(revision.n, latestN)))
+		.innerJoin(user, eq(user.id, diagram.ownerId))
 		.where(canAccess(userId, 'edit'))
 		.orderBy(desc(revision.at))
 		.all();
@@ -63,7 +79,11 @@ export function listDiagrams(userId: string, query?: string): DiagramListing[] {
 	const needle = query?.toLowerCase();
 
 	return rows
-		.map(({ diagram, ...latest }) => ({ diagram, latest }))
+		.map(({ diagram, ownerName, ...latest }) => ({
+			diagram,
+			latest,
+			sharedBy: diagram.ownerId === userId ? null : ownerName
+		}))
 		.filter(
 			(d) =>
 				!needle ||
@@ -104,13 +124,14 @@ export function getRevision(target: DiagramRecord, n?: number): Revision | undef
 }
 
 export function deleteDiagram(id: string, userId: string): DiagramRecord | undefined {
+	const editors = editorIds(id);
 	const target = db
 		.delete(diagram)
 		.where(and(eq(diagram.id, id), canAccess(userId, 'delete')))
 		.returning()
 		.get();
 
-	if (target) announce(target);
+	if (target) announce(target, [target.ownerId, ...editors]);
 	return target;
 }
 
@@ -127,6 +148,98 @@ export function setVisibility(
 		.get();
 
 	if (target) announce(target);
+	return target;
+}
+
+function editorIds(diagramId: string): string[] {
+	return db
+		.select({ id: diagramEditor.userId })
+		.from(diagramEditor)
+		.where(eq(diagramEditor.diagramId, diagramId))
+		.all()
+		.map((e) => e.id);
+}
+
+const memberColumns = { id: user.id, name: user.name, email: user.email };
+
+function membersOf(target: DiagramRecord): Member[] {
+	const owner = db.select(memberColumns).from(user).where(eq(user.id, target.ownerId)).get()!;
+	const editors = db
+		.select(memberColumns)
+		.from(diagramEditor)
+		.innerJoin(user, eq(user.id, diagramEditor.userId))
+		.where(eq(diagramEditor.diagramId, target.id))
+		.orderBy(asc(diagramEditor.addedAt))
+		.all();
+
+	return [
+		{ ...owner, role: 'owner' },
+		...editors.map((editor) => ({ ...editor, role: 'editor' as const }))
+	];
+}
+
+export type ShareError = { code: 'NOT_FOUND' | 'NO_ACCOUNT' | 'OWNER'; message: string };
+
+/** Makes the account with `email` an editor of the diagram; adding an existing editor again is a no-op. */
+export function addEditor(id: string, userId: string, email: string): ShareError | null {
+	const target = getDiagram(id, userId, 'edit');
+	if (!target) return { code: 'NOT_FOUND', message: 'Diagram not found' };
+
+	const invitee = db
+		.select({ id: user.id })
+		.from(user)
+		.where(eq(sql`lower(${user.email})`, email.toLowerCase()))
+		.get();
+	if (!invitee) return { code: 'NO_ACCOUNT', message: `No squim account uses ${email}` };
+	if (invitee.id === target.ownerId)
+		return { code: 'OWNER', message: 'The owner can already edit this diagram' };
+
+	const { changes } = db
+		.insert(diagramEditor)
+		.select(
+			db
+				.select({
+					diagramId: diagram.id,
+					userId: sql<string>`${invitee.id}`.as('user_id'),
+					addedAt: sql<string>`${new Date().toISOString()}`.as('added_at')
+				})
+				.from(diagram)
+				.where(and(eq(diagram.id, id), canAccess(userId, 'edit')))
+		)
+		.onConflictDoNothing()
+		.run();
+
+	if (changes) announce(target);
+	return null;
+}
+
+/** Takes `editorId`'s edit rights away; the owner has none to take, so they can never be removed. */
+export function removeEditor(
+	id: string,
+	userId: string,
+	editorId: string
+): DiagramRecord | undefined {
+	const target = getDiagram(id, userId, 'edit');
+	if (!target) return undefined;
+
+	const audience = [target.ownerId, ...editorIds(id)];
+	const accessible = db
+		.select({ id: diagram.id })
+		.from(diagram)
+		.where(and(eq(diagram.id, id), canAccess(userId, 'edit')));
+	const removed = db
+		.delete(diagramEditor)
+		.where(
+			and(
+				eq(diagramEditor.diagramId, id),
+				eq(diagramEditor.userId, editorId),
+				inArray(diagramEditor.diagramId, accessible)
+			)
+		)
+		.returning()
+		.get();
+
+	if (removed) announce(target, audience);
 	return target;
 }
 
@@ -158,15 +271,23 @@ export function viewDiagram(id: string, userId: string | undefined): DiagramView
 	const snapshot = getSnapshot(target);
 	if (!target || !snapshot) return null;
 
-	return { ...snapshot, public: target.public, canEdit: !!getDiagram(id, userId, 'edit') };
+	const canEdit = !!getDiagram(id, userId, 'edit');
+	return {
+		...snapshot,
+		public: target.public,
+		canEdit,
+		canDelete: !!getDiagram(id, userId, 'delete'),
+		members: canEdit ? membersOf(target) : []
+	};
 }
 
-export type DiagramSummary = DiagramSnapshot & { at: string };
+export type DiagramSummary = DiagramSnapshot & { at: string; sharedBy: string | null };
 
 export function listSummaries(userId: string): DiagramSummary[] {
-	return listDiagrams(userId).map(({ diagram, latest }) => ({
+	return listDiagrams(userId).map(({ diagram, latest, sharedBy }) => ({
 		...toSnapshot(diagram, latest),
-		at: latest.at
+		at: latest.at,
+		sharedBy
 	}));
 }
 
@@ -218,6 +339,7 @@ export async function createDiagram(
 
 export async function commitRevision(
 	target: DiagramRecord,
+	userId: string,
 	baseRevision: number,
 	message: string,
 	scene: Scene
@@ -227,13 +349,14 @@ export async function commitRevision(
 
 	const layout = await layoutScene(scene);
 
-	// Checked after the async layout so two concurrent edits can't both land on the same base.
-	const current = getRevision(target);
+	// Checked after the async layout so two concurrent edits can't both land on the same base,
+	// and an editor removed or a diagram deleted meanwhile saves nothing.
+	const current = getDiagram(target.id, userId, 'edit') && getRevision(target);
 	if (!current) {
 		return {
 			status: 'error',
 			code: 'NOT_FOUND',
-			message: `Diagram "${target.id}" was deleted while this edit was being saved.`
+			message: `Diagram "${target.id}" was deleted, or your access to it removed, while this edit was being saved.`
 		};
 	}
 	if (current.n !== baseRevision) {
@@ -259,14 +382,19 @@ export async function commitRevision(
 	return { status: 'saved', diagram: target, revision: saved };
 }
 
-function announce(target: DiagramRecord) {
-	events.dispatchEvent(new CustomEvent('change', { detail: target }));
+type Change = { diagram: DiagramRecord; audience: string[] };
+
+/** `audience` is everyone whose access the change concerns, so their overviews refresh. */
+function announce(target: DiagramRecord, audience = [target.ownerId, ...editorIds(target.id)]) {
+	events.dispatchEvent(
+		new CustomEvent<Change>('change', { detail: { diagram: target, audience } })
+	);
 }
 
-export type ChangeFilter = { id: string } | { ownerId: string };
+export type ChangeFilter = { id: string } | { userId: string };
 
 /**
- * Resolves with the changed diagram once one matching `filter` gets a new revision or is deleted,
+ * Resolves with the changed diagram once one matching `filter` changes, is deleted or gains or loses an editor,
  * or with `undefined` once `signal` aborts, so a watcher that stops waiting never leaves a rejection unhandled.
  */
 export function nextChange(
@@ -275,13 +403,12 @@ export function nextChange(
 ): Promise<DiagramRecord | undefined> {
 	return new Promise((resolve) => {
 		const onChange = (event: Event) => {
-			const changed = (event as CustomEvent<DiagramRecord>).detail;
-			const matches =
-				'id' in filter ? changed.id === filter.id : changed.ownerId === filter.ownerId;
+			const { diagram, audience } = (event as CustomEvent<Change>).detail;
+			const matches = 'id' in filter ? diagram.id === filter.id : audience.includes(filter.userId);
 			if (!matches) return;
 
 			cleanup();
-			resolve(changed);
+			resolve(diagram);
 		};
 		const onAbort = () => {
 			cleanup();

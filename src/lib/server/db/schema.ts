@@ -1,4 +1,11 @@
-import { integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+	index,
+	integer,
+	primaryKey,
+	sqliteTable,
+	text,
+	uniqueIndex
+} from 'drizzle-orm/sqlite-core';
 import type { Layout, Scene } from '#lib/diagram/schema.js';
 import { user } from './auth.schema.js';
 
@@ -29,6 +36,23 @@ export const revision = sqliteTable(
 		layout: text('layout', { mode: 'json' }).$type<Layout>().notNull()
 	},
 	(table) => [primaryKey({ columns: [table.diagramId, table.n] })]
+);
+
+export const diagramEditor = sqliteTable(
+	'diagram_editor',
+	{
+		diagramId: text('diagram_id')
+			.notNull()
+			.references(() => diagram.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		addedAt: text('added_at').notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.diagramId, table.userId] }),
+		index('diagram_editor_user_idx').on(table.userId)
+	]
 );
 
 export * from './auth.schema.js';

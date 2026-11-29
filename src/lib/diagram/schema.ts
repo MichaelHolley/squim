@@ -203,4 +203,12 @@ export type DiagramSnapshot = {
 	icons: Record<string, IconGlyph>;
 };
 
-export type DiagramView = DiagramSnapshot & { public: boolean; canEdit: boolean };
+export type Member = { id: string; name: string; email: string; role: 'owner' | 'editor' };
+
+export type DiagramView = DiagramSnapshot & {
+	public: boolean;
+	canEdit: boolean;
+	canDelete: boolean;
+	/** Owner first, then editors; empty unless the viewer can edit. */
+	members: Member[];
+};

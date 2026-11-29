@@ -63,7 +63,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			title: 'Find diagrams',
 			annotations: readOnly,
 			description:
-				'List your diagrams with their ids, most recently edited first. Optional query matches key or title, ignoring case.',
+				'List your diagrams and those shared with you, with their ids, most recently edited first. Optional query matches key or title, ignoring case.',
 			inputSchema: {
 				query: z
 					.string()
@@ -77,8 +77,9 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 
 			return text(
 				found
-					.map(({ diagram, latest }) => {
-						return `${diagram.id} (key ${diagram.key}): "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(diagram)}`;
+					.map(({ diagram, latest, sharedBy }) => {
+						const owner = sharedBy === null ? '' : ` · shared by ${sharedBy}`;
+						return `${diagram.id} (key ${diagram.key}): "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges${owner} · ${canvasUrl(diagram)}`;
 					})
 					.join('\n')
 			);
@@ -163,7 +164,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			const result = applyOps(latest.scene, ops);
 			if (!result.scene) return failure(`Nothing saved.\n${formatIssues(result.errors)}`);
 
-			return report(await commitRevision(diagram, baseRevision, message, result.scene));
+			return report(await commitRevision(diagram, userId, baseRevision, message, result.scene));
 		}
 	);
 
@@ -195,11 +196,15 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		{
 			title: 'Delete diagram',
 			description:
-				'Permanently delete a diagram and all its revisions. This cannot be undone, so only call it when the user asked for it.',
+				'Permanently delete a diagram you own and all its revisions. This cannot be undone, so only call it when the user asked for it. Only the owner can delete a diagram shared with you.',
 			inputSchema: { id: idParamSchema }
 		},
 		({ id }) => {
 			const deleted = deleteDiagram(id, userId);
+			if (!deleted && getDiagram(id, userId, 'edit'))
+				return failure(
+					`FORBIDDEN: Diagram "${id}" is shared with you; only its owner can delete it.`
+				);
 			if (!deleted) return notFound(id);
 
 			return text(`Deleted diagram ${deleted.id} (key ${deleted.key}) and all its revisions.`);

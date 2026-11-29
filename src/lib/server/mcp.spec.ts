@@ -2,7 +2,10 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser } from '#lib/server/db/test-users.js';
-import { setVisibility } from '#lib/server/diagram/store.js';
+import { eq } from 'drizzle-orm';
+import { db } from '#lib/server/db/index.js';
+import { user } from '#lib/server/db/schema.js';
+import { addEditor, removeEditor, setVisibility } from '#lib/server/diagram/store.js';
 import { createMcpServer } from './mcp.ts';
 
 async function connectAs(userId: string) {
@@ -22,11 +25,13 @@ async function connectAs(userId: string) {
 let call: Awaited<ReturnType<typeof connectAs>>;
 let callAsBob: typeof call;
 let alice: string;
+let bob: string;
 
 beforeAll(async () => {
 	alice = createTestUser('alice');
+	bob = createTestUser('bob');
 	call = await connectAs(alice);
-	callAsBob = await connectAs(createTestUser('bob'));
+	callAsBob = await connectAs(bob);
 });
 
 const sampleScene = {
@@ -96,6 +101,37 @@ describe('MCP tools', () => {
 		expect(bobsOwn.id).not.toBe(id);
 		expect(aliceView.text).toContain('# Payments');
 		expect(aliceView.text).toContain('revision: 1');
+	});
+
+	it('lets an editor find, read, edit and export a shared diagram, but not delete it', async () => {
+		const { id } = await createSample('editor');
+		const { email } = db.select().from(user).where(eq(user.id, bob)).get()!;
+		addEditor(id, alice, email);
+
+		const found = await callAsBob('diagram_find', { query: 'editor' });
+		const edit = await callAsBob('diagram_edit', {
+			id,
+			baseRevision: 1,
+			message: 'rename',
+			ops: [{ op: 'setTitle', title: 'Shared' }]
+		});
+		const earlier = await callAsBob('diagram_get', { id, revision: 1 });
+		const exported = await callAsBob('diagram_export', { id, revision: 1 });
+		const deleted = await callAsBob('diagram_delete', { id });
+
+		expect(found.text).toContain(`${id} (key editor)`);
+		expect(found.text).toContain('shared by alice');
+		expect(edit.text).toContain('Saved revision 2.');
+		expect(earlier.text).toContain('# Payments');
+		expect(exported.isError).toBe(false);
+		expect(deleted).toMatchObject({ isError: true });
+		expect(deleted.text).toContain('FORBIDDEN');
+		expect((await call('diagram_get', { id })).text).toContain('# Shared');
+
+		removeEditor(id, alice, bob);
+		const afterRemoval = await callAsBob('diagram_get', { id });
+
+		expect(afterRemoval.text).toContain('NOT_FOUND');
 	});
 
 	it('returns the existing diagram when a create is retried with the same key and scene', async () => {

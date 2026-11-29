@@ -15,7 +15,7 @@ let hiddenId: string;
 async function create(key: string) {
 	const result = await createDiagram(alice, key, 'init', scene('V1'));
 	if (result.status === 'error') throw new Error(result.message);
-	await commitRevision(result.diagram, 1, 'edit', scene('V2'));
+	await commitRevision(result.diagram, alice, 1, 'edit', scene('V2'));
 	return result.diagram.id;
 }
 

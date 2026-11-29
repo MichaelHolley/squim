@@ -49,6 +49,9 @@
 		<div class="min-w-0">
 			<h2 class="truncate text-[15px] font-semibold text-slate-900">{diagram.title}</h2>
 			<p class="truncate font-mono text-xs text-slate-500">{diagram.key}</p>
+			{#if diagram.sharedBy !== null}
+				<p class="truncate text-xs text-slate-500">Shared by {diagram.sharedBy}</p>
+			{/if}
 		</div>
 		<dl class="shrink-0 text-right text-xs text-slate-500">
 			<dt class="sr-only">Revision</dt>
