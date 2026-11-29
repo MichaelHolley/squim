@@ -3,13 +3,10 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { renderSvg } from '#lib/server/diagram/export.js';
 import { getDiagram, getSnapshot } from '#lib/server/diagram/store.js';
-import { getUser } from '#lib/server/guard.js';
 
 const revisionSchema = z.coerce.number().int().positive().optional();
 
-export const GET: RequestHandler = ({ params, url }) => {
-	const user = getUser();
-
+export const GET: RequestHandler = ({ params, url, locals: { user } }) => {
 	const revision = revisionSchema.safeParse(url.searchParams.get('revision') ?? undefined);
 	if (!revision.success) error(400, 'revision must be a positive integer');
 
@@ -23,7 +20,9 @@ export const GET: RequestHandler = ({ params, url }) => {
 	return new Response(renderSvg(diagram), {
 		headers: {
 			'content-type': 'image/svg+xml; charset=utf-8',
-			'content-disposition': `attachment; filename="${diagram.key}.svg"`
+			'content-disposition': `attachment; filename="${diagram.key}.svg"`,
+			// A shared cache must not keep serving a diagram after it goes private, or one user's revision to another.
+			'cache-control': 'private, no-store'
 		}
 	});
 };
