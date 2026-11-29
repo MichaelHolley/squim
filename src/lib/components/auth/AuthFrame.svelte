@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { signInWithGitHub } from '#lib/auth.remote.js';
 	import Button from '#lib/components/common/Button.svelte';
+	import { submitOrReport } from '#lib/report-failure.js';
 	import type { Continuation } from '#lib/server/guard.js';
 
 	let {
@@ -44,7 +45,7 @@
 			</h1>
 			{@render children()}
 			{#if github}
-				<form {...signInWithGitHub} class="mt-3">
+				<form {...signInWithGitHub.enhance(submitOrReport)} class="mt-3">
 					{#if github.redirectTo}
 						<input {...signInWithGitHub.fields.redirectTo.as('hidden', github.redirectTo)} />
 					{/if}
