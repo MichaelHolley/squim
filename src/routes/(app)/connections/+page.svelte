@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { getConnections, revoke } from '#lib/oauth.remote.js';
 	import Button from '#lib/components/common/Button.svelte';
+	import { submitOrReport } from '#lib/report-failure.js';
 
 	const connections = $derived(await getConnections());
 	const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -39,7 +40,7 @@
 								)}
 							</p>
 						</div>
-						<form {...form}>
+						<form {...form.enhance(submitOrReport)}>
 							<input {...form.fields.clientId.as('hidden', connection.clientId)} />
 							<Button variant="outline" pending={form.pending}>Disconnect</Button>
 						</form>

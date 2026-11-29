@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
+	import { reportFailure } from '#lib/report-failure.js';
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import Button from '#lib/components/common/Button.svelte';
@@ -22,15 +23,27 @@
 	let clientWidth = $state(0);
 	let clientHeight = $state(0);
 	let svg = $state<SVGSVGElement>();
-	let deleting = $state(false);
-	let publishing = $state(false);
+	let running = $state<'visibility' | 'delete' | null>(null);
 
 	const svgHref = $derived(
 		resolve('/(app)/[id=diagramId].svg', { id: diagram.id }) +
 			(diagram.canEdit ? `?revision=${diagram.n}` : '')
 	);
 
-	async function toggleVisibility() {
+	async function run(action: NonNullable<typeof running>, task: () => Promise<unknown>) {
+		if (running) return;
+
+		running = action;
+		try {
+			await task();
+		} catch (error) {
+			await reportFailure(error);
+		} finally {
+			running = null;
+		}
+	}
+
+	function toggleVisibility() {
 		const makePublic = !diagram.public;
 		if (
 			makePublic &&
@@ -38,24 +51,16 @@
 		)
 			return;
 
-		publishing = true;
-		try {
-			await changeVisibility({ id: diagram.id, public: makePublic });
-		} finally {
-			publishing = false;
-		}
+		return run('visibility', () => changeVisibility({ id: diagram.id, public: makePublic }));
 	}
 
-	async function deleteDiagram() {
+	function deleteDiagram() {
 		if (!confirm(`Delete “${diagram.title}” and all its revisions? This cannot be undone.`)) return;
 
-		deleting = true;
-		try {
+		return run('delete', async () => {
 			await removeDiagram(diagram.id);
 			await goto(resolve('/(app)'));
-		} finally {
-			deleting = false;
-		}
+		});
 	}
 
 	const fitted = Tween.of(
@@ -150,10 +155,22 @@
 	{/if}
 	<Button href={svgHref} download="{diagram.key}.svg">Download SVG</Button>
 	{#if diagram.canEdit}
-		<Button variant="outline" type="button" pending={publishing ? 1 : 0} onclick={toggleVisibility}>
+		<Button
+			variant="outline"
+			type="button"
+			pending={running === 'visibility' ? 1 : 0}
+			disabled={running !== null}
+			onclick={toggleVisibility}
+		>
 			{diagram.public ? 'Make private' : 'Make public'}
 		</Button>
-		<Button variant="outline" type="button" pending={deleting ? 1 : 0} onclick={deleteDiagram}>
+		<Button
+			variant="outline"
+			type="button"
+			pending={running === 'delete' ? 1 : 0}
+			disabled={running !== null}
+			onclick={deleteDiagram}
+		>
 			Delete
 		</Button>
 	{/if}
