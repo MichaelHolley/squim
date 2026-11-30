@@ -6,6 +6,8 @@
 	import Button from '#lib/components/common/Button.svelte';
 
 	let { diagram }: { diagram: DiagramView | null } = $props();
+
+	let presenting = $state(false);
 </script>
 
 <svelte:head>
@@ -17,17 +19,21 @@
 >
 	{#if diagram}
 		<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-center gap-3">
-			<Button variant="outline" href={resolve('/(app)')} class="pointer-events-auto">
-				<ArrowLeft aria-hidden="true" class="size-4" />
-				All diagrams
-			</Button>
+			{#if !presenting}
+				<Button variant="outline" href={resolve('/(app)')} class="pointer-events-auto">
+					<ArrowLeft aria-hidden="true" class="size-4" />
+					All diagrams
+				</Button>
+			{/if}
 			<h1 class="text-base font-semibold text-slate-800">{diagram.title}</h1>
-			<span class="font-mono text-xs text-slate-400">
-				{diagram.key} · rev {diagram.n}{diagram.public ? ' · public' : ''}
-			</span>
+			{#if !presenting}
+				<span class="font-mono text-xs text-slate-400">
+					{diagram.key} · rev {diagram.n}{diagram.public ? ' · public' : ''}
+				</span>
+			{/if}
 		</div>
 		{#key diagram.id}
-			<Canvas {diagram} />
+			<Canvas {diagram} bind:presenting />
 		{/key}
 	{:else}
 		<div class="grid size-full place-content-center justify-items-center gap-4">
