@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ClassValue } from 'svelte/elements';
 	import type { SceneDiff } from '#lib/diagram/diff.js';
 	import type { DiagramRevision } from '#lib/diagram/schema.js';
 	import { changeColors } from '#lib/diagram/theme.js';
@@ -12,20 +13,25 @@
 		latest,
 		diff,
 		showChanges = $bindable(),
-		onstep
+		onstep,
+		class: className
 	}: {
 		diagram: DiagramRevision;
 		latest: number;
 		diff?: SceneDiff;
 		showChanges: boolean;
 		onstep: (n: number) => void;
+		class?: ClassValue;
 	} = $props();
 
 	const isLatest = $derived(diagram.n === latest);
 </script>
 
 <div
-	class="absolute bottom-5 left-1/2 z-10 flex w-max max-w-[calc(100%-2.5rem)] -translate-x-1/2 flex-col gap-2"
+	class={[
+		'absolute bottom-5 left-1/2 z-10 flex w-max max-w-[calc(100%-2.5rem)] -translate-x-1/2 flex-col gap-2',
+		className
+	]}
 >
 	{#if diff}
 		<div

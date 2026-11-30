@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	export const presentingControls =
+		'opacity-40 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none';
+</script>
+
 <script lang="ts">
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
@@ -147,8 +152,7 @@
 <div
 	class={[
 		'absolute top-4 right-5 z-10 flex gap-2',
-		presenting &&
-			'opacity-40 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none'
+		presenting && presentingControls
 	]}
 >
 	{#if camera}

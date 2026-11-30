@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { getRevision } from '#lib/diagram.remote.js';
 	import { diffScenes, emptyScene } from '#lib/diagram/diff.js';
-	import Canvas from './Canvas.svelte';
+	import Canvas, { presentingControls } from './Canvas.svelte';
 	import RevisionBar from './RevisionBar.svelte';
 	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
@@ -61,8 +61,15 @@
 		{#key diagram.id}
 			<Canvas {diagram} {diff} bind:presenting />
 		{/key}
-		{#if latest && diagram.canEdit && !presenting}
-			<RevisionBar {diagram} latest={latest.n} {diff} bind:showChanges onstep={step} />
+		{#if latest && diagram.canEdit}
+			<RevisionBar
+				{diagram}
+				latest={latest.n}
+				{diff}
+				bind:showChanges
+				onstep={step}
+				class={[presenting && presentingControls]}
+			/>
 		{/if}
 	{:else}
 		<div class="grid size-full place-content-center justify-items-center gap-4">
