@@ -16,7 +16,7 @@
 	};
 
 	const classes = $derived([
-		'inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-[background-color,box-shadow,translate] duration-150 select-none active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-progress disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:translate-y-0',
+		'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-[background-color,box-shadow,translate] duration-150 select-none active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-progress disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:translate-y-0',
 		variants[variant],
 		className
 	]);

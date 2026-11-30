@@ -2,6 +2,7 @@
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { resolve } from '$app/paths';
 	import Canvas from './Canvas.svelte';
+	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
 
 	let { diagram }: { diagram: DiagramView | null } = $props();
@@ -17,6 +18,7 @@
 	{#if diagram}
 		<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-center gap-3">
 			<Button variant="outline" href={resolve('/(app)')} class="pointer-events-auto">
+				<ArrowLeft aria-hidden="true" class="size-4" />
 				All diagrams
 			</Button>
 			<h1 class="text-base font-semibold text-slate-800">{diagram.title}</h1>
@@ -30,7 +32,10 @@
 	{:else}
 		<div class="grid size-full place-content-center justify-items-center gap-4">
 			<p class="text-sm text-slate-500">This diagram doesn't exist or was deleted.</p>
-			<Button variant="outline" href={resolve('/(app)')}>All diagrams</Button>
+			<Button variant="outline" href={resolve('/(app)')}>
+				<ArrowLeft aria-hidden="true" class="size-4" />
+				All diagrams
+			</Button>
 		</div>
 	{/if}
 </main>

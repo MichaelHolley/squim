@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { getConnections, revoke } from '#lib/oauth.remote.js';
+	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
 	import { submitOrReport } from '#lib/report-failure.js';
 
@@ -14,7 +15,10 @@
 	class="min-h-dvh bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px]"
 >
 	<div class="mx-auto max-w-3xl px-6 py-10">
-		<Button variant="outline" href={resolve('/(app)')}>All diagrams</Button>
+		<Button variant="outline" href={resolve('/(app)')}>
+			<ArrowLeft aria-hidden="true" class="size-4" />
+			All diagrams
+		</Button>
 		<h1 class="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Connected agents</h1>
 		<p class="mt-1 text-sm text-slate-500">
 			Agents you allowed to draw on your diagrams through MCP. Disconnecting one cuts it off

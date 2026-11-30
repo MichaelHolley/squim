@@ -5,6 +5,8 @@
 	import { resolve } from '$app/paths';
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
+	import Download from '~icons/carbon/download';
+	import FitToScreen from '~icons/carbon/fit-to-screen';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
 	import DiagramActions from './DiagramActions.svelte';
@@ -115,9 +117,15 @@
 
 <div class="absolute top-4 right-5 z-10 flex gap-2">
 	{#if camera}
-		<Button variant="outline" type="button" onclick={() => (camera = null)}>Fit to view</Button>
+		<Button variant="outline" type="button" onclick={() => (camera = null)}>
+			<FitToScreen aria-hidden="true" class="size-4" />
+			Fit to view
+		</Button>
 	{/if}
-	<Button href={svgHref} download="{diagram.key}.svg">Download SVG</Button>
+	<Button href={svgHref} download="{diagram.key}.svg">
+		<Download aria-hidden="true" class="size-4" />
+		Download SVG
+	</Button>
 	{#if diagram.canEdit}
 		<DiagramActions {diagram} />
 	{/if}

@@ -6,6 +6,10 @@
 	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
 	import { reportFailure } from '#lib/report-failure.js';
 	import type { DiagramView } from '#lib/diagram/schema.js';
+	import OverflowMenu from '~icons/carbon/overflow-menu-horizontal';
+	import TrashCan from '~icons/carbon/trash-can';
+	import View from '~icons/carbon/view';
+	import ViewOff from '~icons/carbon/view-off';
 	import Button from '#lib/components/common/Button.svelte';
 
 	let { diagram }: { diagram: DiagramView } = $props();
@@ -120,7 +124,7 @@
 	};
 
 	const itemClass =
-		'flex w-full items-center rounded px-3 py-1.5 text-left text-sm font-medium text-slate-700 outline-none select-none focus:bg-blue-50 focus:text-blue-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600';
+		'flex w-full items-center gap-2.5 rounded px-3 py-1.5 text-left text-sm font-medium text-slate-700 outline-none select-none focus:bg-blue-50 focus:text-blue-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600';
 </script>
 
 <div class="contents" {@attach menuBehavior}>
@@ -136,11 +140,7 @@
 		command="toggle-popover"
 		pending={running ? 1 : 0}
 	>
-		<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5">
-			<circle cx="4.5" cy="10" r="1.5" />
-			<circle cx="10" cy="10" r="1.5" />
-			<circle cx="15.5" cy="10" r="1.5" />
-		</svg>
+		<OverflowMenu aria-hidden="true" class="size-5" />
 	</Button>
 	<div
 		id={menuId}
@@ -150,7 +150,13 @@
 	>
 		<div {...{ focusgroup: 'menu nomemory' }} aria-labelledby={triggerId}>
 			<button type="button" class={itemClass} onclick={toggleVisibility}>
-				{diagram.public ? 'Make private' : 'Make public…'}
+				{#if diagram.public}
+					<ViewOff aria-hidden="true" class="size-4" />
+					Make private
+				{:else}
+					<View aria-hidden="true" class="size-4" />
+					Make public
+				{/if}
 			</button>
 			<hr class="mx-2 my-1 border-slate-100" />
 			<button
@@ -158,7 +164,8 @@
 				class={[itemClass, 'text-red-700 focus:bg-red-50 focus:text-red-800']}
 				onclick={deleteDiagram}
 			>
-				Delete…
+				<TrashCan aria-hidden="true" class="size-4" />
+				Delete
 			</button>
 		</div>
 	</div>

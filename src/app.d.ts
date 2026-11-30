@@ -1,3 +1,5 @@
+/// <reference types="unplugin-icons/types/svelte5" />
+
 import type { User, Session } from 'better-auth';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
