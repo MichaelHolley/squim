@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { getRevision } from '#lib/diagram.remote.js';
 	import { diffScenes, emptyScene } from '#lib/diagram/diff.js';
 	import Canvas, { presentingControls } from './Canvas.svelte';
@@ -45,7 +46,7 @@
 >
 	{#if diagram}
 		<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-center gap-3">
-			{#if !presenting}
+			{#if !presenting && page.data.user}
 				<Button variant="outline" href={resolve('/(app)')} class="pointer-events-auto">
 					<ArrowLeft aria-hidden="true" class="size-4" />
 					All diagrams
@@ -74,10 +75,12 @@
 	{:else}
 		<div class="grid size-full place-content-center justify-items-center gap-4">
 			<p class="text-sm text-slate-500">This diagram doesn't exist or was deleted.</p>
-			<Button variant="outline" href={resolve('/(app)')}>
-				<ArrowLeft aria-hidden="true" class="size-4" />
-				All diagrams
-			</Button>
+			{#if page.data.user}
+				<Button variant="outline" href={resolve('/(app)')}>
+					<ArrowLeft aria-hidden="true" class="size-4" />
+					All diagrams
+				</Button>
+			{/if}
 		</div>
 	{/if}
 </main>
