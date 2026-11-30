@@ -3,13 +3,11 @@
 	import { cubicOut } from 'svelte/easing';
 	import { on } from 'svelte/events';
 	import { resolve } from '$app/paths';
-	import { goto } from '$app/navigation';
-	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
-	import { reportFailure } from '#lib/report-failure.js';
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
+	import DiagramActions from './DiagramActions.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
@@ -23,45 +21,11 @@
 	let clientWidth = $state(0);
 	let clientHeight = $state(0);
 	let svg = $state<SVGSVGElement>();
-	let running = $state<'visibility' | 'delete' | null>(null);
 
 	const svgHref = $derived(
 		resolve('/(app)/[id=diagramId].svg', { id: diagram.id }) +
 			(diagram.canEdit ? `?revision=${diagram.n}` : '')
 	);
-
-	async function run(action: NonNullable<typeof running>, task: () => Promise<unknown>) {
-		if (running) return;
-
-		running = action;
-		try {
-			await task();
-		} catch (error) {
-			await reportFailure(error);
-		} finally {
-			running = null;
-		}
-	}
-
-	function toggleVisibility() {
-		const makePublic = !diagram.public;
-		if (
-			makePublic &&
-			!confirm(`Make “${diagram.title}” public? Anyone with its URL can view its latest revision.`)
-		)
-			return;
-
-		return run('visibility', () => changeVisibility({ id: diagram.id, public: makePublic }));
-	}
-
-	function deleteDiagram() {
-		if (!confirm(`Delete “${diagram.title}” and all its revisions? This cannot be undone.`)) return;
-
-		return run('delete', async () => {
-			await removeDiagram(diagram.id);
-			await goto(resolve('/(app)'));
-		});
-	}
 
 	const fitted = Tween.of(
 		() => {
@@ -155,23 +119,6 @@
 	{/if}
 	<Button href={svgHref} download="{diagram.key}.svg">Download SVG</Button>
 	{#if diagram.canEdit}
-		<Button
-			variant="outline"
-			type="button"
-			pending={running === 'visibility' ? 1 : 0}
-			disabled={running !== null}
-			onclick={toggleVisibility}
-		>
-			{diagram.public ? 'Make private' : 'Make public'}
-		</Button>
-		<Button
-			variant="outline"
-			type="button"
-			pending={running === 'delete' ? 1 : 0}
-			disabled={running !== null}
-			onclick={deleteDiagram}
-		>
-			Delete
-		</Button>
+		<DiagramActions {diagram} />
 	{/if}
 </div>
