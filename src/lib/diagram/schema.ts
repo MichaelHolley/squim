@@ -197,6 +197,8 @@ export type DiagramSnapshot = {
 	id: string;
 	key: string;
 	n: number;
+	at: string;
+	message: string;
 	title: string;
 	scene: Scene;
 	layout: Layout;

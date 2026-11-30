@@ -15,6 +15,7 @@ import {
 	nextChange,
 	setVisibility,
 	viewDiagram,
+	viewRevision,
 	watchChanges,
 	type DiagramRecord
 } from './store.ts';
@@ -93,6 +94,16 @@ describe('visibility', () => {
 		expect(allowed(shown.id, undefined)).toEqual(['view']);
 		expect(viewDiagram(shown.id, undefined)).toMatchObject({ n: 2, public: true, canEdit: false });
 		expect(viewDiagram(shown.id, alice)).toMatchObject({ n: 2, canEdit: true });
+	});
+
+	it('shows earlier revisions with their message only to the owner, even when public', async () => {
+		const shown = await create(alice, 'shown-history', 'V1');
+		await commitRevision(shown, 1, 'rename', scene('V2'));
+		setVisibility(shown.id, alice, true);
+
+		expect(viewRevision(shown.id, alice, 1)).toMatchObject({ n: 1, title: 'V1', message: 'init' });
+		expect(viewRevision(shown.id, bob, 1)).toBeNull();
+		expect(viewRevision(shown.id, alice, 3)).toBeNull();
 	});
 
 	it('keeps a public diagram out of other users’ listings', async () => {

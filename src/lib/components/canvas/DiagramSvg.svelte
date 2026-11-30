@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { SVGAttributes } from 'svelte/elements';
 	import type { DiagramGroup, DiagramSnapshot } from '#lib/diagram/schema.js';
-	import { edgeColor, edgeHighlightColor } from '#lib/diagram/theme.js';
+	import type { SceneDiff } from '#lib/diagram/diff.js';
+	import { changeColors, edgeColor, edgeHighlightColor } from '#lib/diagram/theme.js';
 	import EdgePath from './EdgePath.svelte';
 	import GroupFrame from './GroupFrame.svelte';
 	import NodeShape from './NodeShape.svelte';
@@ -12,11 +13,13 @@
 		diagram,
 		element = $bindable(),
 		interactive = false,
+		diff,
 		...rest
 	}: {
 		diagram: DiagramSnapshot;
 		element?: SVGSVGElement;
 		interactive?: boolean;
+		diff?: SceneDiff;
 	} & SVGAttributes<SVGSVGElement> = $props();
 
 	const groupDepth = (group: DiagramGroup): number => {
@@ -81,6 +84,11 @@
 		{#if interactive}
 			{@render arrow('arrow-highlight', edgeHighlightColor)}
 		{/if}
+		{#if diff}
+			{#each Object.entries(changeColors) as [change, color] (change)}
+				{@render arrow(`arrow-${change}`, color)}
+			{/each}
+		{/if}
 		<filter id="node-shadow" x="-20%" y="-20%" width="140%" height="160%">
 			<feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.06" />
 			<feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06" />
@@ -88,7 +96,7 @@
 	</defs>
 
 	{#each groups as group (group.id)}
-		<GroupFrame {group} box={diagram.layout.groups[group.id]} />
+		<GroupFrame {group} box={diagram.layout.groups[group.id]} change={diff?.groups[group.id]} />
 	{/each}
 	{#each edges as edge (edge.id)}
 		<g role="presentation" {...hoverable({ edge: edge.id })}>
@@ -96,6 +104,7 @@
 				{edge}
 				route={diagram.layout.edges[edge.id]}
 				{interactive}
+				change={diff?.edges[edge.id]}
 				highlighted={highlighted.includes(edge.id)}
 				dimmed={highlighted.length > 0 && !highlighted.includes(edge.id)}
 			/>
@@ -107,6 +116,7 @@
 				{node}
 				box={diagram.layout.nodes[node.id]}
 				glyph={node.icon ? diagram.icons[node.icon] : undefined}
+				change={diff?.nodes[node.id]}
 			/>
 		</g>
 	{/each}

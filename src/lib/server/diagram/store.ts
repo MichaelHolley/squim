@@ -140,6 +140,8 @@ function toSnapshot(target: DiagramRecord, revision: Revision): DiagramSnapshot 
 		id: target.id,
 		key: target.key,
 		n: revision.n,
+		at: revision.at,
+		message: revision.message,
 		title: revision.scene.title,
 		scene: revision.scene,
 		layout: revision.layout,
@@ -161,13 +163,13 @@ export function viewDiagram(id: string, userId: string | undefined): DiagramView
 	return { ...snapshot, public: target.public, canEdit: !!getDiagram(id, userId, 'edit') };
 }
 
-export type DiagramSummary = DiagramSnapshot & { at: string };
+/** Revision `n` for its owner, or `null` when it doesn't exist or `userId` may not see the diagram's history. */
+export function viewRevision(id: string, userId: string, n: number): DiagramSnapshot | null {
+	return getSnapshot(getDiagram(id, userId, 'history'), n);
+}
 
-export function listSummaries(userId: string): DiagramSummary[] {
-	return listDiagrams(userId).map(({ diagram, latest }) => ({
-		...toSnapshot(diagram, latest),
-		at: latest.at
-	}));
+export function listSummaries(userId: string): DiagramSnapshot[] {
+	return listDiagrams(userId).map(({ diagram, latest }) => toSnapshot(diagram, latest));
 }
 
 const sameScene = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);

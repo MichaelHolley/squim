@@ -2,9 +2,11 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { fade } from 'svelte/transition';
+	import type { Change } from '#lib/diagram/diff.js';
 	import type { DiagramEdge, Layout, Point } from '#lib/diagram/schema.js';
 	import { interpolatePoints, roundedPath } from '#lib/diagram/geometry.js';
 	import {
+		changeColors,
 		edgeColor,
 		edgeHighlightColor,
 		edgeLabelColor,
@@ -16,12 +18,14 @@
 		edge,
 		route,
 		interactive,
+		change,
 		highlighted,
 		dimmed
 	}: {
 		edge: DiagramEdge;
 		route: Layout['edges'][string];
 		interactive: boolean;
+		change?: Change;
 		highlighted: boolean;
 		dimmed: boolean;
 	} = $props();
@@ -47,16 +51,21 @@
 	const labelHeight = metrics.edgeLabelSize + 10;
 
 	const path = $derived(roundedPath(points.current));
-	const marker = $derived(highlighted ? 'url(#arrow-highlight)' : 'url(#arrow)');
-	const textColor = $derived(highlighted ? edgeHighlightColor : edgeLabelColor);
+	const accent = $derived(
+		change ? changeColors[change] : highlighted ? edgeHighlightColor : undefined
+	);
+	const marker = $derived(
+		change ? `url(#arrow-${change})` : highlighted ? 'url(#arrow-highlight)' : 'url(#arrow)'
+	);
+	const textColor = $derived(accent ?? edgeLabelColor);
 </script>
 
 <g in:fade={{ duration: 300, delay: 150 }} class="transition-opacity" opacity={dimmed ? 0.2 : 1}>
 	<path
 		d={path}
 		fill="none"
-		stroke={highlighted ? edgeHighlightColor : edgeColor}
-		stroke-width={highlighted ? 2.25 : 1.5}
+		stroke={accent ?? edgeColor}
+		stroke-width={accent ? 2.25 : 1.5}
 		stroke-dasharray={edge.style === 'dashed' ? '6 5' : undefined}
 		stroke-linecap="round"
 		marker-end={edge.arrow === 'none' ? undefined : marker}
@@ -76,7 +85,7 @@
 				height={labelHeight}
 				rx={labelHeight / 2}
 				fill="#ffffff"
-				stroke={highlighted ? edgeHighlightColor : '#e2e8f0'}
+				stroke={accent ?? '#e2e8f0'}
 			/>
 			<text
 				y="0.5"

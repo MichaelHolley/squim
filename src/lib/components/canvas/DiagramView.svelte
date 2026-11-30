@@ -1,13 +1,39 @@
 <script lang="ts">
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { resolve } from '$app/paths';
+	import { getRevision } from '#lib/diagram.remote.js';
+	import { diffScenes, emptyScene } from '#lib/diagram/diff.js';
 	import Canvas from './Canvas.svelte';
+	import RevisionBar from './RevisionBar.svelte';
 	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
 
-	let { diagram }: { diagram: DiagramView | null } = $props();
+	let { diagram: latest }: { diagram: DiagramView | null } = $props();
 
 	let presenting = $state(false);
+	let pinned = $state<number | null>(null);
+	let showChanges = $state(false);
+
+	const diagram = $derived(
+		latest && pinned !== null
+			? { ...latest, ...(await getRevision({ id: latest.id, n: pinned })) }
+			: latest
+	);
+
+	const diff = $derived(
+		diagram && showChanges
+			? diffScenes(
+					diagram.n > 1
+						? (await getRevision({ id: diagram.id, n: diagram.n - 1 })).scene
+						: emptyScene,
+					diagram.scene
+				)
+			: undefined
+	);
+
+	function step(n: number) {
+		pinned = latest && n < latest.n ? n : null;
+	}
 </script>
 
 <svelte:head>
@@ -33,8 +59,11 @@
 			{/if}
 		</div>
 		{#key diagram.id}
-			<Canvas {diagram} bind:presenting />
+			<Canvas {diagram} {diff} bind:presenting />
 		{/key}
+		{#if latest?.canEdit && !presenting}
+			<RevisionBar {diagram} latest={latest.n} {diff} bind:showChanges onstep={step} />
+		{/if}
 	{:else}
 		<div class="grid size-full place-content-center justify-items-center gap-4">
 			<p class="text-sm text-slate-500">This diagram doesn't exist or was deleted.</p>
