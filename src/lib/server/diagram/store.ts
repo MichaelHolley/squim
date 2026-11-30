@@ -3,6 +3,7 @@ import { and, desc, eq, max, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
 	diagramIdLength,
+	type DiagramRevision,
 	type DiagramSnapshot,
 	type DiagramView,
 	type IconGlyph,
@@ -147,6 +148,10 @@ function toSnapshot(target: DiagramRecord, revision: Revision): DiagramSnapshot 
 	};
 }
 
+function toRevision(target: DiagramRecord, revision: Revision): DiagramRevision {
+	return { ...toSnapshot(target, revision), at: revision.at, message: revision.message };
+}
+
 export function getSnapshot(target: DiagramRecord | undefined, n?: number): DiagramSnapshot | null {
 	const found = target && getRevision(target, n);
 	return target && found ? toSnapshot(target, found) : null;
@@ -155,19 +160,23 @@ export function getSnapshot(target: DiagramRecord | undefined, n?: number): Diag
 /** The latest revision as `userId` may see it, or `null` when they can't view the diagram. */
 export function viewDiagram(id: string, userId: string | undefined): DiagramView | null {
 	const target = getDiagram(id, userId, 'view');
-	const snapshot = getSnapshot(target);
-	if (!target || !snapshot) return null;
+	const latest = target && getRevision(target);
+	if (!target || !latest) return null;
 
-	return { ...snapshot, public: target.public, canEdit: !!getDiagram(id, userId, 'edit') };
+	return getDiagram(id, userId, 'edit')
+		? { ...toRevision(target, latest), public: target.public, canEdit: true }
+		: { ...toSnapshot(target, latest), public: target.public, canEdit: false };
 }
 
-export type DiagramSummary = DiagramSnapshot & { at: string };
+/** Revision `n` for its owner, or `null` when it doesn't exist or `userId` may not see the diagram's history. */
+export function viewRevision(id: string, userId: string, n: number): DiagramRevision | null {
+	const target = getDiagram(id, userId, 'history');
+	const found = target && getRevision(target, n);
+	return target && found ? toRevision(target, found) : null;
+}
 
-export function listSummaries(userId: string): DiagramSummary[] {
-	return listDiagrams(userId).map(({ diagram, latest }) => ({
-		...toSnapshot(diagram, latest),
-		at: latest.at
-	}));
+export function listSummaries(userId: string): DiagramRevision[] {
+	return listDiagrams(userId).map(({ diagram, latest }) => toRevision(diagram, latest));
 }
 
 const sameScene = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);

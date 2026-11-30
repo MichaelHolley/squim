@@ -1,8 +1,14 @@
+<script lang="ts" module>
+	export const presentingControls =
+		'opacity-40 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none';
+</script>
+
 <script lang="ts">
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { on } from 'svelte/events';
 	import { resolve } from '$app/paths';
+	import type { SceneDiff } from '#lib/diagram/diff.js';
 	import type { DiagramView } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import Download from '~icons/carbon/download';
@@ -15,8 +21,11 @@
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
-	let { diagram, presenting = $bindable(false) }: { diagram: DiagramView; presenting?: boolean } =
-		$props();
+	let {
+		diagram,
+		diff,
+		presenting = $bindable(false)
+	}: { diagram: DiagramView; diff?: SceneDiff; presenting?: boolean } = $props();
 
 	const MAX_FIT_ZOOM = 1.4;
 	const MIN_ZOOM = 0.1;
@@ -132,6 +141,7 @@
 >
 	<DiagramSvg
 		{diagram}
+		{diff}
 		interactive
 		bind:element={svg}
 		class="size-full"
@@ -139,13 +149,7 @@
 	/>
 </div>
 
-<div
-	class={[
-		'absolute top-4 right-5 z-10 flex gap-2',
-		presenting &&
-			'opacity-40 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none'
-	]}
->
+<div class={['absolute top-4 right-5 z-10 flex gap-2', presenting && presentingControls]}>
 	{#if camera}
 		<Button variant="outline" type="button" onclick={() => (camera = null)}>
 			<FitToScreen aria-hidden="true" class="size-4" />

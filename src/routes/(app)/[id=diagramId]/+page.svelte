@@ -7,4 +7,6 @@
 	const diagram = $derived(await watchDiagram(params.id));
 </script>
 
-<DiagramView {diagram} />
+{#key params.id}
+	<DiagramView {diagram} />
+{/key}

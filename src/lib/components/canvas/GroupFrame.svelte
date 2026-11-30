@@ -2,10 +2,11 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { fade } from 'svelte/transition';
+	import type { Change } from '#lib/diagram/diff.js';
 	import type { Box, DiagramGroup } from '#lib/diagram/schema.js';
-	import { fontFamily, metrics, tones } from '#lib/diagram/theme.js';
+	import { changeColors, fontFamily, metrics, tones } from '#lib/diagram/theme.js';
 
-	let { group, box }: { group: DiagramGroup; box: Box } = $props();
+	let { group, box, change }: { group: DiagramGroup; box: Box; change?: Change } = $props();
 
 	const tween = Tween.of(() => box, { duration: 350, easing: cubicOut });
 	const tone = $derived(tones[group.tone]);
@@ -18,9 +19,10 @@
 		rx="16"
 		fill={tone.fill}
 		fill-opacity={group.tone === 'neutral' ? 0.55 : 0.6}
-		stroke={tone.stroke}
-		stroke-opacity="0.8"
-		stroke-dasharray={group.tone === 'neutral' ? '5 4' : undefined}
+		stroke={change ? changeColors[change] : tone.stroke}
+		stroke-opacity={change ? 1 : 0.8}
+		stroke-width={change ? 2.5 : 1}
+		stroke-dasharray={group.tone === 'neutral' && !change ? '5 4' : undefined}
 	/>
 	<text
 		x={metrics.groupPad}

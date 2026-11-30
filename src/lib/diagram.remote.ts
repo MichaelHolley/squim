@@ -8,6 +8,7 @@ import {
 	listSummaries,
 	setVisibility,
 	viewDiagram,
+	viewRevision,
 	watchChanges
 } from '#lib/server/diagram/store.js';
 
@@ -17,6 +18,11 @@ export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
 
 	yield* watchChanges({ id }, signal, () => viewDiagram(id, userId));
 });
+
+export const getRevision = query(
+	z.object({ id: diagramIdSchema, n: z.number().int().positive() }),
+	({ id, n }) => viewRevision(id, requireUser().id, n) ?? error(404, 'Revision not found')
+);
 
 export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();

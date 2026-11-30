@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { DiagramSummary } from '#lib/server/diagram/store.js';
+	import type { DiagramRevision } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
+	import { age } from '#lib/time.js';
 	import DiagramSvg from './DiagramSvg.svelte';
 
-	let { diagram }: { diagram: DiagramSummary } = $props();
+	let { diagram }: { diagram: DiagramRevision } = $props();
 
 	const { margin } = metrics;
 	const viewBox = $derived(
@@ -13,21 +14,6 @@
 	const counts = $derived(
 		`${diagram.scene.nodes.length} nodes, ${diagram.scene.edges.length} edges`
 	);
-
-	const units = [
-		['day', 86_400_000],
-		['hour', 3_600_000],
-		['minute', 60_000]
-	] as const;
-	const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-
-	function age(iso: string) {
-		const elapsed = Date.parse(iso) - Date.now();
-		for (const [unit, ms] of units) {
-			if (Math.abs(elapsed) >= ms) return relative.format(Math.round(elapsed / ms), unit);
-		}
-		return 'just now';
-	}
 </script>
 
 <a

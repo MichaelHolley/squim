@@ -15,6 +15,7 @@ import {
 	nextChange,
 	setVisibility,
 	viewDiagram,
+	viewRevision,
 	watchChanges,
 	type DiagramRecord
 } from './store.ts';
@@ -93,6 +94,30 @@ describe('visibility', () => {
 		expect(allowed(shown.id, undefined)).toEqual(['view']);
 		expect(viewDiagram(shown.id, undefined)).toMatchObject({ n: 2, public: true, canEdit: false });
 		expect(viewDiagram(shown.id, alice)).toMatchObject({ n: 2, canEdit: true });
+	});
+
+	it('shows earlier revisions with their message only to the owner, even when public', async () => {
+		const shown = await create(alice, 'shown-history', 'V1');
+		await commitRevision(shown, 1, 'rename', scene('V2'));
+		setVisibility(shown.id, alice, true);
+
+		expect(viewRevision(shown.id, alice, 1)).toMatchObject({ n: 1, title: 'V1', message: 'init' });
+		expect(viewRevision(shown.id, bob, 1)).toBeNull();
+		expect(viewRevision(shown.id, alice, 3)).toBeNull();
+	});
+
+	it('keeps the latest message and time from viewers of a public diagram, since they describe history', async () => {
+		const shown = await create(alice, 'shown-message', 'V1');
+		await commitRevision(shown, 1, 'drop the prod hostname', scene('V2'));
+		setVisibility(shown.id, alice, true);
+
+		expect(viewDiagram(shown.id, alice)).toMatchObject({ n: 2, message: 'drop the prod hostname' });
+		for (const viewer of [bob, undefined]) {
+			const view = viewDiagram(shown.id, viewer);
+			expect(view).toMatchObject({ n: 2 });
+			expect(view).not.toHaveProperty('message');
+			expect(view).not.toHaveProperty('at');
+		}
 	});
 
 	it('keeps a public diagram out of other users’ listings', async () => {

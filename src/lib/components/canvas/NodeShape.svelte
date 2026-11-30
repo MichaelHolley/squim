@@ -2,10 +2,25 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { scale } from 'svelte/transition';
+	import type { Change } from '#lib/diagram/diff.js';
 	import type { Box, DiagramNode, IconGlyph } from '#lib/diagram/schema.js';
-	import { fontFamily, iconHeight, metrics, textBlock, tones } from '#lib/diagram/theme.js';
+	import {
+		changeColors,
+		fontFamily,
+		iconHeight,
+		metrics,
+		textBlock,
+		tones
+	} from '#lib/diagram/theme.js';
 
-	let { node, box, glyph }: { node: DiagramNode; box: Box; glyph?: IconGlyph } = $props();
+	let {
+		node,
+		box,
+		glyph,
+		change
+	}: { node: DiagramNode; box: Box; glyph?: IconGlyph; change?: Change } = $props();
+
+	const HALO = 5;
 
 	const tween = Tween.of(() => box, { duration: 350, easing: cubicOut });
 	const tone = $derived(tones[node.tone]);
@@ -28,6 +43,18 @@
 		style:transform-box="fill-box"
 		style:transform-origin="center"
 	>
+		{#if change}
+			<rect
+				x={-HALO}
+				y={-HALO}
+				width={w + 2 * HALO}
+				height={h + 2 * HALO}
+				rx={node.shape === 'pill' ? h / 2 + HALO : 14}
+				fill="none"
+				stroke={changeColors[change]}
+				stroke-width="2"
+			/>
+		{/if}
 		{#if node.shape === 'pill'}
 			<rect
 				width={w}

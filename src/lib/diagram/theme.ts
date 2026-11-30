@@ -1,3 +1,4 @@
+import type { Change } from './diff.ts';
 import type { Tone } from './schema.ts';
 
 export const tones: Record<Tone, { fill: string; stroke: string; text: string; accent: string }> = {
@@ -12,6 +13,8 @@ export const tones: Record<Tone, { fill: string; stroke: string; text: string; a
 export const edgeColor = '#94a3b8';
 export const edgeHighlightColor = '#2563eb';
 export const edgeLabelColor = '#475569';
+
+export const changeColors: Record<Change, string> = { added: '#16a34a', changed: '#d97706' };
 
 export const fontFamily =
 	'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
