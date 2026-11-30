@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
+	import type { DiagramRevision } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import { age } from '#lib/time.js';
 	import DiagramSvg from './DiagramSvg.svelte';
 
-	let { diagram }: { diagram: DiagramSnapshot } = $props();
+	let { diagram }: { diagram: DiagramRevision } = $props();
 
 	const { margin } = metrics;
 	const viewBox = $derived(

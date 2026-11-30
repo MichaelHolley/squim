@@ -61,7 +61,7 @@
 		{#key diagram.id}
 			<Canvas {diagram} {diff} bind:presenting />
 		{/key}
-		{#if latest?.canEdit && !presenting}
+		{#if latest && diagram.canEdit && !presenting}
 			<RevisionBar {diagram} latest={latest.n} {diff} bind:showChanges onstep={step} />
 		{/if}
 	{:else}

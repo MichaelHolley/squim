@@ -106,6 +106,20 @@ describe('visibility', () => {
 		expect(viewRevision(shown.id, alice, 3)).toBeNull();
 	});
 
+	it('keeps the latest message and time from viewers of a public diagram, since they describe history', async () => {
+		const shown = await create(alice, 'shown-message', 'V1');
+		await commitRevision(shown, 1, 'drop the prod hostname', scene('V2'));
+		setVisibility(shown.id, alice, true);
+
+		expect(viewDiagram(shown.id, alice)).toMatchObject({ n: 2, message: 'drop the prod hostname' });
+		for (const viewer of [bob, undefined]) {
+			const view = viewDiagram(shown.id, viewer);
+			expect(view).toMatchObject({ n: 2 });
+			expect(view).not.toHaveProperty('message');
+			expect(view).not.toHaveProperty('at');
+		}
+	});
+
 	it('keeps a public diagram out of other users’ listings', async () => {
 		const shown = await create(alice, 'shown-unlisted', 'Shown');
 		setVisibility(shown.id, alice, true);

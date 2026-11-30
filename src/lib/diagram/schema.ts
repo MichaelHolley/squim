@@ -197,12 +197,15 @@ export type DiagramSnapshot = {
 	id: string;
 	key: string;
 	n: number;
-	at: string;
-	message: string;
 	title: string;
 	scene: Scene;
 	layout: Layout;
 	icons: Record<string, IconGlyph>;
 };
 
-export type DiagramView = DiagramSnapshot & { public: boolean; canEdit: boolean };
+/** A snapshot with its message and time. A message describes the edit from the revision before, so it is history. */
+export type DiagramRevision = DiagramSnapshot & Pick<Revision, 'at' | 'message'>;
+
+export type DiagramView = { public: boolean } & (
+	(DiagramRevision & { canEdit: true }) | (DiagramSnapshot & { canEdit: false })
+);

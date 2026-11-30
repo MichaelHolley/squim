@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SceneDiff } from '#lib/diagram/diff.js';
-	import type { DiagramSnapshot } from '#lib/diagram/schema.js';
+	import type { DiagramRevision } from '#lib/diagram/schema.js';
 	import { changeColors } from '#lib/diagram/theme.js';
 	import { age } from '#lib/time.js';
 	import ChevronLeft from '~icons/carbon/chevron-left';
@@ -14,7 +14,7 @@
 		showChanges = $bindable(),
 		onstep
 	}: {
-		diagram: DiagramSnapshot;
+		diagram: DiagramRevision;
 		latest: number;
 		diff?: SceneDiff;
 		showChanges: boolean;
