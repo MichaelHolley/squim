@@ -53,7 +53,7 @@ pnpm dev
 
 `/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, use **Download SVG** to save the revision you're looking at, and **Present** to show the diagram full screen without the page controls. **Delete** removes a diagram and its whole history for good, after you confirm. Diagrams are private to their owner: other accounts get a not-found, visitors who aren't signed in are sent to sign-in, and two people can use the same diagram key. **Make public** lets anyone with a diagram's URL watch its latest revision live and download it as SVG, without an account. Only the owner sees earlier revisions, edits, deletes or makes it private again, and visibility can't be changed through MCP, so an agent can't publish a diagram. Public diagrams aren't listed anywhere. **Connected agents** lists every agent you allowed, with setup steps for connecting a new one; disconnecting one cuts it off immediately.
 
-In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`.
+In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`. To host squim with Docker behind Traefik, follow the [deployment guide](docs/deployment.md).
 
 Diagrams are saved as append-only revisions in SQLite (`DATABASE_URL`, `local.db` by default). Delete the file and run `pnpm run db:migrate` to start fresh.
 
