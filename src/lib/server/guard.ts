@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import type { User } from 'better-auth';
 import { z } from 'zod';
-import { githubEnabled } from '#lib/server/auth.js';
+import { emailPasswordEnabled, githubEnabled } from '#lib/server/auth.js';
 
 const probeOrigin = 'http://squim.invalid';
 
@@ -41,5 +41,5 @@ export function authPageData({ locals, url }: { locals: App.Locals; url: URL }) 
 	const next = continuationFrom(url);
 	if (locals.user && !next.oauthQuery) redirect(303, next.redirectTo ?? '/');
 
-	return { githubEnabled, next, search: url.search };
+	return { emailPasswordEnabled, githubEnabled, next, search: url.search };
 }

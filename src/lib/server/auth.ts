@@ -4,6 +4,7 @@ import {
 	GITHUB_CLIENT_ID,
 	GITHUB_CLIENT_SECRET
 } from '$app/env/private';
+import { building, dev } from '$app/env';
 
 import { betterAuth } from 'better-auth/minimal';
 import { jwt } from 'better-auth/plugins';
@@ -17,6 +18,15 @@ import { db } from '#lib/server/db/index.js';
 
 export const githubEnabled = Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET);
 
+// Squim doesn't verify email addresses, so outside local dev accounts come only from social providers.
+export const emailPasswordEnabled = dev;
+
+if (!emailPasswordEnabled && !githubEnabled && !building) {
+	throw new Error(
+		'Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET: production only signs in with GitHub'
+	);
+}
+
 export const mcpResource = new URL('/mcp', ORIGIN).href;
 export const mcpResourceMetadata = new URL('/.well-known/oauth-protected-resource/mcp', ORIGIN)
 	.href;
@@ -26,7 +36,7 @@ export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'sqlite' }),
-	emailAndPassword: { enabled: true },
+	emailAndPassword: { enabled: emailPasswordEnabled },
 	socialProviders: githubEnabled
 		? { github: { clientId: GITHUB_CLIENT_ID!, clientSecret: GITHUB_CLIENT_SECRET! } }
 		: {},

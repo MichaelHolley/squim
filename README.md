@@ -46,7 +46,7 @@ pnpm run db:migrate
 pnpm dev
 ```
 
-1. Open http://localhost:5173 and create an account. GitHub sign-in appears once `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
+1. Open http://localhost:5173 and create an account. GitHub sign-in appears once `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Email and password accounts exist only in local dev, since squim doesn't verify email addresses; a production build signs in only with GitHub and won't start without it.
 2. Add squim's MCP server to your agent. In Claude Code, this repo's `.mcp.json` already registers it as `squim`; elsewhere run `claude mcp add --transport http squim http://localhost:5173/mcp`. Cursor, VS Code and other clients that speak MCP over streamable HTTP work too.
 3. Authenticate: in Claude Code run `/mcp` and choose **Authenticate**. The browser opens, you sign in and allow the agent, and from then on it draws as you.
 4. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
