@@ -17,6 +17,8 @@ export default defineConfig({
 			},
 
 			adapter: adapter(),
+			// hooks.server.ts runs this check itself, so OAuth clients can reach the token endpoint.
+			csrf: { trustedOrigins: ['*'] },
 			experimental: { remoteFunctions: true }
 		}),
 		icons({ compiler: 'svelte' })
