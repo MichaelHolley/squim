@@ -149,12 +149,7 @@
 	/>
 </div>
 
-<div
-	class={[
-		'absolute top-4 right-5 z-10 flex gap-2',
-		presenting && presentingControls
-	]}
->
+<div class={['absolute top-4 right-5 z-10 flex gap-2', presenting && presentingControls]}>
 	{#if camera}
 		<Button variant="outline" type="button" onclick={() => (camera = null)}>
 			<FitToScreen aria-hidden="true" class="size-4" />
