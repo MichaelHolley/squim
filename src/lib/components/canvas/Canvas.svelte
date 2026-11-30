@@ -7,13 +7,16 @@
 	import { metrics } from '#lib/diagram/theme.js';
 	import Download from '~icons/carbon/download';
 	import FitToScreen from '~icons/carbon/fit-to-screen';
+	import PresentationFile from '~icons/carbon/presentation-file';
+	import Close from '~icons/carbon/close';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
 	import DiagramActions from './DiagramActions.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
-	let { diagram }: { diagram: DiagramView } = $props();
+	let { diagram, presenting = $bindable(false) }: { diagram: DiagramView; presenting?: boolean } =
+		$props();
 
 	const MAX_FIT_ZOOM = 1.4;
 	const MIN_ZOOM = 0.1;
@@ -92,7 +95,28 @@
 	function endPan() {
 		panFrom = null;
 	}
+
+	function present() {
+		presenting = true;
+		camera = null;
+		// Browsers without element fullscreen (iPhone Safari) still get the chrome-free view.
+		document.documentElement.requestFullscreen?.().catch(() => {});
+	}
+
+	function stopPresenting() {
+		presenting = false;
+		if (document.fullscreenElement) document.exitFullscreen();
+	}
 </script>
+
+<svelte:document
+	onfullscreenchange={() => {
+		if (!document.fullscreenElement) presenting = false;
+	}}
+	onkeydown={(event) => {
+		if (presenting && event.key === 'Escape') stopPresenting();
+	}}
+/>
 
 <div
 	class={['size-full', panFrom ? 'cursor-grabbing' : 'cursor-grab']}
@@ -115,18 +139,35 @@
 	/>
 </div>
 
-<div class="absolute top-4 right-5 z-10 flex gap-2">
+<div
+	class={[
+		'absolute top-4 right-5 z-10 flex gap-2',
+		presenting &&
+			'opacity-40 transition-opacity duration-200 focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none'
+	]}
+>
 	{#if camera}
 		<Button variant="outline" type="button" onclick={() => (camera = null)}>
 			<FitToScreen aria-hidden="true" class="size-4" />
 			Fit to view
 		</Button>
 	{/if}
-	<Button href={svgHref} download="{diagram.key}.svg">
-		<Download aria-hidden="true" class="size-4" />
-		Download SVG
-	</Button>
-	{#if diagram.canEdit}
-		<DiagramActions {diagram} />
+	{#if presenting}
+		<Button variant="outline" type="button" onclick={stopPresenting}>
+			<Close aria-hidden="true" class="size-4" />
+			Exit presentation
+		</Button>
+	{:else}
+		<Button variant="outline" type="button" onclick={present}>
+			<PresentationFile aria-hidden="true" class="size-4" />
+			Present
+		</Button>
+		<Button href={svgHref} download="{diagram.key}.svg">
+			<Download aria-hidden="true" class="size-4" />
+			Download SVG
+		</Button>
+		{#if diagram.canEdit}
+			<DiagramActions {diagram} />
+		{/if}
 	{/if}
 </div>
