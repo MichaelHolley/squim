@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { getConnections, revoke } from '#lib/oauth.remote.js';
 	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
+	import Collapsible from '#lib/components/common/Collapsible.svelte';
 	import { submitOrReport } from '#lib/report-failure.js';
 
 	const connections = $derived(await getConnections());
 	const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+	const mcpUrl = $derived(`${page.url.origin}/mcp`);
 </script>
 
 <svelte:head><title>Connected agents · squim</title></svelte:head>
@@ -25,12 +28,38 @@
 			immediately; it has to ask you again to reconnect.
 		</p>
 
+		<Collapsible summary="How to connect an agent" open={connections.length === 0} class="mt-8">
+			<ol class="grid list-decimal gap-3 pl-6 text-sm text-slate-700">
+				<li>
+					Add squim's MCP server to your agent. In Claude Code run
+					<pre
+						class="mt-1 overflow-x-auto rounded-sm bg-slate-100 px-3 py-2 text-xs text-slate-900"><code
+							>claude mcp add --transport http squim {mcpUrl}</code
+						></pre>
+					Cursor, VS Code and other clients that speak MCP over streamable HTTP work too: add
+					<code class="rounded-sm bg-slate-100 px-1 text-xs text-slate-900">{mcpUrl}</code> as an HTTP
+					server.
+				</li>
+				<li>
+					Authenticate. In Claude Code run
+					<code class="rounded-sm bg-slate-100 px-1 text-xs text-slate-900">/mcp</code>
+					and choose <strong>Authenticate</strong>. Your browser opens, you allow the agent, and it
+					shows up on this page.
+				</li>
+				<li>
+					Ask the agent for a diagram, e.g. <em>“Draw our checkout architecture with squim”</em>,
+					and watch it appear under
+					<a class="text-blue-700 underline" href={resolve('/(app)')}>All diagrams</a>.
+				</li>
+			</ol>
+		</Collapsible>
+
 		{#if connections.length === 0}
-			<p class="py-24 text-center text-sm text-slate-500">
-				No agents connected yet. Add squim's MCP server to your agent and authenticate.
+			<p class="py-16 text-center text-sm text-slate-500">
+				No agents connected yet. Follow the steps above to connect one.
 			</p>
 		{:else}
-			<ul class="mt-8 grid gap-3">
+			<ul class="mt-6 grid gap-3">
 				{#each connections as connection (connection.clientId)}
 					{@const form = revoke.for(connection.clientId)}
 					<li

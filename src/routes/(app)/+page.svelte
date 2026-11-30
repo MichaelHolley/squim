@@ -59,6 +59,10 @@
 		{#if diagrams.length === 0}
 			<p class="py-24 text-center text-sm text-slate-500">
 				Nothing drawn yet. Ask an agent to create a diagram and it will show up here.
+				<br />
+				<a class="text-blue-700 underline" href={resolve('/(app)/connections')}>
+					How to connect an agent
+				</a>
 			</p>
 		{:else if matches.length === 0}
 			<p class="py-24 text-center text-sm text-slate-500">
