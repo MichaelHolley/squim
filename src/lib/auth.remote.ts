@@ -2,8 +2,9 @@ import { form, getRequestEvent } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
+import { deleteAccount as removeAccount } from '#lib/server/account.js';
 import { auth, jsonRequestHeaders } from '#lib/server/auth.js';
-import { returnPathSchema } from '#lib/server/guard.js';
+import { requireUser, returnPathSchema } from '#lib/server/guard.js';
 
 const email = z.email('Enter a valid email address');
 
@@ -80,6 +81,17 @@ export const signInWithGitHub = form(z.object(continuation), async ({ redirectTo
 });
 
 export const signOut = form(async () => {
+	await auth.api.signOut({ headers: getRequestEvent().request.headers });
+	redirect(303, '/sign-in');
+});
+
+export const deleteAccount = form(z.object({ email: z.string() }), async ({ email }, issue) => {
+	const user = requireUser();
+	if (email.trim().toLowerCase() !== user.email.toLowerCase())
+		invalid(issue.email(`Type ${user.email} to confirm`));
+
+	removeAccount(user.id);
+
 	await auth.api.signOut({ headers: getRequestEvent().request.headers });
 	redirect(303, '/sign-in');
 });

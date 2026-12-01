@@ -20,6 +20,9 @@ importers:
       elkjs:
         specifier: ^0.12.1
         version: 0.12.1
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       svelte-sonner:
         specifier: ^1.2.3
         version: 1.2.3(svelte@5.59.1(@typescript-eslint/types@8.74.0))

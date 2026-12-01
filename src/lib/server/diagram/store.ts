@@ -115,6 +115,13 @@ export function deleteDiagram(id: string, userId: string): DiagramRecord | undef
 	return target;
 }
 
+export function deleteAllDiagrams(userId: string): DiagramRecord[] {
+	const removed = db.delete(diagram).where(canAccess(userId, 'delete')).returning().all();
+
+	removed.forEach(announce);
+	return removed;
+}
+
 export function setVisibility(
 	id: string,
 	userId: string,

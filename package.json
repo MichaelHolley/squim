@@ -65,6 +65,7 @@
 		"better-sqlite3": "^13.2.0",
 		"drizzle-orm": "^0.45.4",
 		"elkjs": "^0.12.1",
+		"fflate": "^0.8.3",
 		"svelte-sonner": "^1.2.3",
 		"zod": "^4.6.7"
 	}

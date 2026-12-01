@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { deleteAccount } from '#lib/auth.remote.js';
+	import { getConnections, revoke } from '#lib/oauth.remote.js';
+	import ArrowLeft from '~icons/carbon/arrow-left';
+	import Download from '~icons/carbon/download';
+	import AuthField from '#lib/components/auth/AuthField.svelte';
+	import Button from '#lib/components/common/Button.svelte';
+	import Collapsible from '#lib/components/common/Collapsible.svelte';
+	import { submitOrReport } from '#lib/report-failure.js';
+
+	let { data } = $props();
+
+	const connections = $derived(await getConnections());
+	const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+	const mcpUrl = $derived(`${page.url.origin}/mcp`);
+
+	const sectionTitle = 'text-lg font-semibold tracking-tight text-slate-900';
+	const sectionLead = 'mt-1 text-sm text-slate-500';
+</script>
+
+<svelte:head><title>Settings · squim</title></svelte:head>
+
+<main
+	class="min-h-dvh bg-slate-50 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px]"
+>
+	<div class="mx-auto max-w-3xl px-6 py-10">
+		<Button variant="outline" href={resolve('/(app)')}>
+			<ArrowLeft aria-hidden="true" class="size-4" />
+			All diagrams
+		</Button>
+		<h1 class="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
+		<p class="mt-1 text-sm text-slate-500">
+			Signed in as {data.user?.name} ({data.user?.email}).
+		</p>
+
+		<section id="agents" class="mt-10 scroll-mt-10">
+			<h2 class={sectionTitle}>Connected agents</h2>
+			<p class={sectionLead}>
+				Agents you allowed to draw on your diagrams through MCP. Disconnecting one cuts it off
+				immediately; it has to ask you again to reconnect.
+			</p>
+
+			<Collapsible summary="How to connect an agent" open={connections.length === 0} class="mt-6">
+				<ol class="grid list-decimal gap-3 pl-6 text-sm text-slate-700">
+					<li>
+						Add squim's MCP server to your agent. In Claude Code run
+						<pre
+							class="mt-1 overflow-x-auto rounded-sm bg-slate-100 px-3 py-2 text-xs text-slate-900"><code
+								>claude mcp add --transport http squim {mcpUrl}</code
+							></pre>
+						Cursor, VS Code and other clients that speak MCP over streamable HTTP work too: add
+						<code class="rounded-sm bg-slate-100 px-1 text-xs text-slate-900">{mcpUrl}</code> as an HTTP
+						server.
+					</li>
+					<li>
+						Authenticate. In Claude Code run
+						<code class="rounded-sm bg-slate-100 px-1 text-xs text-slate-900">/mcp</code>
+						and choose <strong>Authenticate</strong>. Your browser opens, you allow the agent, and
+						it shows up on this page.
+					</li>
+					<li>
+						Ask the agent for a diagram, e.g. <em>“Draw our checkout architecture with squim”</em>,
+						and watch it appear under
+						<a class="text-blue-700 underline" href={resolve('/(app)')}>All diagrams</a>.
+					</li>
+				</ol>
+			</Collapsible>
+
+			{#if connections.length === 0}
+				<p class="py-10 text-center text-sm text-slate-500">
+					No agents connected yet. Follow the steps above to connect one.
+				</p>
+			{:else}
+				<ul class="mt-4 grid gap-3">
+					{#each connections as connection (connection.clientId)}
+						{@const form = revoke.for(connection.clientId)}
+						<li
+							class="flex flex-wrap items-center justify-between gap-4 rounded-sm bg-white px-4 py-3 shadow-[0_0_0_1px_#e2e8f0]"
+						>
+							<div class="min-w-0">
+								<p class="truncate font-medium text-slate-900">{connection.name}</p>
+								<p class="text-xs text-slate-500">
+									Connected {formatDate.format(connection.connectedAt)} · {connection.scopes.join(
+										', '
+									)}
+								</p>
+							</div>
+							<form {...form.enhance(submitOrReport)}>
+								<input {...form.fields.clientId.as('hidden', connection.clientId)} />
+								<Button variant="outline" pending={form.pending}>Disconnect</Button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
+		<section class="mt-12">
+			<h2 class={sectionTitle}>Your data</h2>
+			<p class={sectionLead}>
+				A zip with the latest revision of every diagram you own, each as an SVG and as JSON with its
+				scene and layout.
+			</p>
+			<Button variant="outline" href={resolve('/(app)/settings/export')} download class="mt-4">
+				<Download aria-hidden="true" class="size-4" />
+				Download all diagrams
+			</Button>
+		</section>
+
+		<section class="mt-12 rounded-sm bg-white p-5 shadow-[0_0_0_1px_#fecaca]">
+			<h2 class="text-lg font-semibold tracking-tight text-red-800">Delete account</h2>
+			<p class={sectionLead}>
+				Deletes your account, every diagram you own with all its revisions, and disconnects all
+				agents. Public links to your diagrams stop working. This cannot be undone, so download your
+				diagrams first if you want to keep them.
+			</p>
+			<form {...deleteAccount} class="mt-4 grid max-w-sm gap-4">
+				<AuthField
+					label="Type your email to confirm"
+					issues={deleteAccount.fields.email.issues()}
+					{...deleteAccount.fields.email.as('text')}
+					placeholder={data.user?.email}
+					autocomplete="off"
+					spellcheck="false"
+					required
+				/>
+				<Button variant="danger" pending={deleteAccount.pending} class="justify-self-start">
+					Delete account
+				</Button>
+			</form>
+		</section>
+	</div>
+</main>
