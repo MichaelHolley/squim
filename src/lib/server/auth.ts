@@ -48,6 +48,8 @@ export const auth = betterAuth({
 			loginPage: '/sign-in',
 			consentPage: '/consent',
 			resource: mcpResource,
+			// Short-lived because a single machine's JWT can't be revoked; disconnecting it lands when this expires.
+			accessTokenExpiresIn: 300,
 			scopes: ['openid', 'profile', 'email', 'offline_access', diagramsScope],
 			allowDynamicClientRegistration: true,
 			allowUnauthenticatedClientRegistration: true,

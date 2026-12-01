@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { getConnections, revoke } from '#lib/oauth.remote.js';
+	import { disconnectMachine, getConnections, revoke } from '#lib/oauth.remote.js';
+	import { age } from '#lib/time.js';
 	import ArrowLeft from '~icons/carbon/arrow-left';
 	import Button from '#lib/components/common/Button.svelte';
 	import Collapsible from '#lib/components/common/Collapsible.svelte';
@@ -24,8 +25,9 @@
 		</Button>
 		<h1 class="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Connected agents</h1>
 		<p class="mt-1 text-sm text-slate-500">
-			Agents you allowed to draw on your diagrams through MCP. Disconnecting one cuts it off
-			immediately; it has to ask you again to reconnect.
+			Agents you allowed to draw on your diagrams through MCP. Disconnecting an agent cuts it off
+			immediately; it has to ask you again to reconnect. Disconnecting one of its machines stops
+			that machine within 5 minutes; it has to sign in again to reconnect.
 		</p>
 
 		<Collapsible summary="How to connect an agent" open={connections.length === 0} class="mt-8">
@@ -62,21 +64,44 @@
 			<ul class="mt-6 grid gap-3">
 				{#each connections as connection (connection.clientId)}
 					{@const form = revoke.for(connection.clientId)}
-					<li
-						class="flex flex-wrap items-center justify-between gap-4 rounded-sm bg-white px-4 py-3 shadow-[0_0_0_1px_#e2e8f0]"
-					>
-						<div class="min-w-0">
-							<p class="truncate font-medium text-slate-900">{connection.name}</p>
-							<p class="text-xs text-slate-500">
-								Connected {formatDate.format(connection.connectedAt)} · {connection.scopes.join(
-									', '
-								)}
-							</p>
+					{@const multipleMachines = connection.machines.length > 1}
+					<li class="rounded-sm bg-white px-4 py-3 shadow-[0_0_0_1px_#e2e8f0]">
+						<div class="flex flex-wrap items-center justify-between gap-4">
+							<div class="min-w-0">
+								<p class="truncate font-medium text-slate-900">{connection.name}</p>
+								<p class="text-xs text-slate-500">
+									Connected {formatDate.format(connection.connectedAt)} · {connection.scopes.join(
+										', '
+									)}
+								</p>
+							</div>
+							<form {...form.enhance(submitOrReport)}>
+								<input {...form.fields.clientId.as('hidden', connection.clientId)} />
+								<Button variant="outline" pending={form.pending}>
+									{multipleMachines ? 'Disconnect all' : 'Disconnect'}
+								</Button>
+							</form>
 						</div>
-						<form {...form.enhance(submitOrReport)}>
-							<input {...form.fields.clientId.as('hidden', connection.clientId)} />
-							<Button variant="outline" pending={form.pending}>Disconnect</Button>
-						</form>
+
+						{#if multipleMachines}
+							<ul class="mt-3 grid gap-2 border-t border-slate-200 pt-3">
+								{#each connection.machines as machine (machine.id)}
+									{@const machineForm = disconnectMachine.for(machine.id)}
+									<li class="flex flex-wrap items-center justify-between gap-4">
+										<p class="text-xs text-slate-500">
+											Machine connected {formatDate.format(machine.connectedAt)} · last active {age(
+												machine.lastActiveAt.toISOString()
+											)}
+										</p>
+										<form {...machineForm.enhance(submitOrReport)}>
+											<input {...machineForm.fields.clientId.as('hidden', connection.clientId)} />
+											<input {...machineForm.fields.machineId.as('hidden', machine.id)} />
+											<Button variant="outline" pending={machineForm.pending}>Disconnect</Button>
+										</form>
+									</li>
+								{/each}
+							</ul>
+						{/if}
 					</li>
 				{/each}
 			</ul>

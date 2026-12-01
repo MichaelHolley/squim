@@ -2,7 +2,7 @@ import { form, query } from '$app/server';
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { auth, jsonRequestHeaders } from '#lib/server/auth.js';
-import { listConnections, revokeConnection } from '#lib/server/connections.js';
+import { listConnections, revokeConnection, revokeMachine } from '#lib/server/connections.js';
 import { requireUser } from '#lib/server/guard.js';
 
 export const consent = form(
@@ -24,3 +24,11 @@ export const revoke = form(z.object({ clientId: z.string().min(1) }), async ({ c
 	revokeConnection(requireUser().id, clientId);
 	await getConnections().refresh();
 });
+
+export const disconnectMachine = form(
+	z.object({ clientId: z.string().min(1), machineId: z.string().min(1) }),
+	async ({ clientId, machineId }) => {
+		revokeMachine(requireUser().id, clientId, machineId);
+		await getConnections().refresh();
+	}
+);
