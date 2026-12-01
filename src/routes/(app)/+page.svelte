@@ -50,7 +50,7 @@
 				{/if}
 				<form {...signOut} class="flex items-center gap-3 text-sm">
 					<span class="text-slate-700">{data.user?.name}</span>
-					<Button variant="outline" href={resolve('/(app)/connections')}>Connected agents</Button>
+					<Button variant="outline" href={resolve('/(app)/settings')}>Settings</Button>
 					<Button variant="outline" pending={signOut.pending}>Sign out</Button>
 				</form>
 			</div>
@@ -60,7 +60,7 @@
 			<p class="py-24 text-center text-sm text-slate-500">
 				Nothing drawn yet. Ask an agent to create a diagram and it will show up here.
 				<br />
-				<a class="text-blue-700 underline" href={resolve('/(app)/connections')}>
+				<a class="text-blue-700 underline" href="{resolve('/(app)/settings')}#agents">
 					How to connect an agent
 				</a>
 			</p>

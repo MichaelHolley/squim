@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
-	type Props = { variant?: 'solid' | 'outline'; pending?: number; children: Snippet } & (
+	type Props = { variant?: 'solid' | 'outline' | 'danger'; pending?: number; children: Snippet } & (
 		({ href: string } & HTMLAnchorAttributes) | ({ href?: never } & HTMLButtonAttributes)
 	);
 
@@ -12,7 +12,9 @@
 		solid:
 			'bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(30_64_175/0.35),0_6px_16px_-6px_rgb(37_99_235/0.55)] hover:bg-blue-500 active:bg-blue-700 active:shadow-[inset_0_1px_2px_rgb(30_58_138/0.4)]',
 		outline:
-			'bg-white text-blue-700 shadow-[inset_0_0_0_1px_#bfdbfe,0_1px_2px_rgb(15_23_42/0.06)] hover:bg-blue-50 hover:shadow-[inset_0_0_0_1px_#60a5fa] active:bg-blue-100'
+			'bg-white text-blue-700 shadow-[inset_0_0_0_1px_#bfdbfe,0_1px_2px_rgb(15_23_42/0.06)] hover:bg-blue-50 hover:shadow-[inset_0_0_0_1px_#60a5fa] active:bg-blue-100',
+		danger:
+			'bg-red-600 text-white shadow-[0_1px_2px_rgb(153_27_27/0.35)] hover:bg-red-500 focus-visible:outline-red-600 active:bg-red-700'
 	};
 
 	const classes = $derived([
