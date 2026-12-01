@@ -22,15 +22,27 @@ export function renderSvg(diagram: DiagramSnapshot): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>\n${body.replace(/<!--[\s\S]*?-->/g, '')}`;
 }
 
-/** A zip with the latest revision of each of the user's diagrams, as `<key>.svg` and `<key>.json`. */
+/**
+ * A zip with the latest revision of each of the user's diagrams, as `<key>.svg` and `<key>.json`.
+ * Keys that differ only in case get their id appended, since macOS and Windows unzip case-insensitively.
+ */
 export function exportDiagrams(userId: string): Uint8Array<ArrayBuffer> {
-	const files = listSummaries(userId).flatMap((diagram) => {
+	const diagrams = listSummaries(userId);
+
+	const keyCounts = new Map<string, number>();
+	for (const { key } of diagrams) {
+		const folded = key.toLowerCase();
+		keyCounts.set(folded, (keyCounts.get(folded) ?? 0) + 1);
+	}
+
+	const files = diagrams.flatMap((diagram) => {
 		const { id, key, title, n, at, message, scene, layout } = diagram;
 		const data = { id, key, title, revision: n, at, message, scene, layout };
+		const name = (keyCounts.get(key.toLowerCase()) ?? 0) > 1 ? `${key}-${id}` : key;
 
 		return [
-			[`${key}.svg`, strToU8(renderSvg(diagram))],
-			[`${key}.json`, strToU8(JSON.stringify(data, null, '\t'))]
+			[`${name}.svg`, strToU8(renderSvg(diagram))],
+			[`${name}.json`, strToU8(JSON.stringify(data, null, '\t'))]
 		] as const;
 	});
 

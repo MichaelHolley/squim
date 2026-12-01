@@ -38,4 +38,16 @@ describe('exportDiagrams', () => {
 			scene: { nodes: [{ label: 'New' }] }
 		});
 	});
+
+	it('keeps diagrams whose keys differ only in case apart', async () => {
+		const alice = createTestUser('alice');
+		const upper = await create(alice, 'API', 'Upper');
+		const lower = await create(alice, 'api', 'Lower');
+
+		const names = Object.keys(unzipSync(exportDiagrams(alice))).map((name) => name.toLowerCase());
+
+		expect(new Set(names).size).toBe(4);
+		expect(names).toContain(`api-${upper.id}.svg`.toLowerCase());
+		expect(names).toContain(`api-${lower.id}.json`.toLowerCase());
+	});
 });
