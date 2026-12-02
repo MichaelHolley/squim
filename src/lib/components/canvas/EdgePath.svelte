@@ -10,8 +10,12 @@
 		edgeColor,
 		edgeHighlightColor,
 		edgeLabelColor,
+		edgeLabelFill,
+		edgeLabelStroke,
+		canvasColor,
 		fontFamily,
-		metrics
+		metrics,
+		paint
 	} from '#lib/diagram/theme.js';
 
 	let {
@@ -64,7 +68,7 @@
 	<path
 		d={path}
 		fill="none"
-		stroke={accent ?? edgeColor}
+		{...paint({ stroke: accent ?? edgeColor })}
 		stroke-width={accent ? 2.25 : 1.5}
 		stroke-dasharray={edge.style === 'dashed' ? '6 5' : undefined}
 		stroke-linecap="round"
@@ -84,8 +88,7 @@
 				width={labelWidth}
 				height={labelHeight}
 				rx={labelHeight / 2}
-				fill="#ffffff"
-				stroke={accent ?? '#e2e8f0'}
+				{...paint({ fill: edgeLabelFill, stroke: accent ?? edgeLabelStroke })}
 			/>
 			<text
 				y="0.5"
@@ -94,7 +97,7 @@
 				font-family={fontFamily}
 				font-size={metrics.edgeLabelSize}
 				font-weight="500"
-				fill={textColor}
+				{...paint({ fill: textColor })}
 			>
 				{edge.label}
 			</text>
@@ -110,8 +113,7 @@
 			font-family={fontFamily}
 			font-size={metrics.edgeLabelSize}
 			font-weight="500"
-			fill={textColor}
-			stroke="#ffffff"
+			{...paint({ fill: textColor, stroke: canvasColor })}
 			stroke-width="4"
 			stroke-linejoin="round"
 			paint-order="stroke"

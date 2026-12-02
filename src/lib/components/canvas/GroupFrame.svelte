@@ -4,7 +4,7 @@
 	import { fade } from 'svelte/transition';
 	import type { Change } from '#lib/diagram/diff.js';
 	import type { Box, DiagramGroup } from '#lib/diagram/schema.js';
-	import { changeColors, fontFamily, metrics, tones } from '#lib/diagram/theme.js';
+	import { changeColors, fontFamily, metrics, paint, tones } from '#lib/diagram/theme.js';
 
 	let { group, box, change }: { group: DiagramGroup; box: Box; change?: Change } = $props();
 
@@ -17,9 +17,8 @@
 		width={tween.current.w}
 		height={tween.current.h}
 		rx="16"
-		fill={tone.fill}
+		{...paint({ fill: tone.fill, stroke: change ? changeColors[change] : tone.stroke })}
 		fill-opacity={group.tone === 'neutral' ? 0.55 : 0.6}
-		stroke={change ? changeColors[change] : tone.stroke}
 		stroke-opacity={change ? 1 : 0.8}
 		stroke-width={change ? 2.5 : 1}
 		stroke-dasharray={group.tone === 'neutral' && !change ? '5 4' : undefined}
@@ -31,7 +30,7 @@
 		font-size="11.5"
 		font-weight="650"
 		letter-spacing="0.06em"
-		fill={tone.accent}
+		{...paint({ fill: tone.accent })}
 	>
 		{group.label.toUpperCase()}
 	</text>

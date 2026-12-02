@@ -124,7 +124,7 @@
 	};
 
 	const itemClass =
-		'flex w-full items-center gap-2.5 rounded px-3 py-1.5 text-left text-sm font-medium text-slate-700 outline-none select-none focus:bg-blue-50 focus:text-blue-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600';
+		'flex w-full items-center gap-2.5 rounded px-3 py-1.5 text-left text-sm font-medium text-ink-soft outline-none select-none focus:bg-accent-wash focus:text-accent-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 </script>
 
 <div class="contents" {@attach menuBehavior}>
@@ -132,7 +132,7 @@
 		id={triggerId}
 		variant="outline"
 		type="button"
-		class="px-2.5 aria-expanded:bg-blue-100"
+		class="px-2.5 aria-expanded:bg-accent-tint"
 		aria-label="Diagram actions"
 		aria-haspopup="menu"
 		aria-expanded="false"
@@ -146,7 +146,7 @@
 		id={menuId}
 		bind:this={menu}
 		popover="auto"
-		class="menu min-w-44 rounded-lg bg-white p-1 shadow-[0_0_0_1px_#e2e8f0,0_12px_32px_-12px_rgb(15_23_42/0.3)]"
+		class="menu min-w-44 rounded-lg bg-surface p-1 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
 	>
 		<div {...{ focusgroup: 'menu nomemory' }} aria-labelledby={triggerId}>
 			<button type="button" class={itemClass} onclick={toggleVisibility}>
@@ -158,10 +158,10 @@
 					Make public
 				{/if}
 			</button>
-			<hr class="mx-2 my-1 border-slate-100" />
+			<hr class="mx-2 my-1 border-line" />
 			<button
 				type="button"
-				class={[itemClass, 'text-red-700 focus:bg-red-50 focus:text-red-800']}
+				class={[itemClass, 'text-danger focus:bg-danger-wash focus:text-danger-strong']}
 				onclick={deleteDiagram}
 			>
 				<TrashCan aria-hidden="true" class="size-4" />

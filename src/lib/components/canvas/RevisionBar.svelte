@@ -2,7 +2,7 @@
 	import type { ClassValue } from 'svelte/elements';
 	import type { SceneDiff } from '#lib/diagram/diff.js';
 	import type { DiagramRevision } from '#lib/diagram/schema.js';
-	import { changeColors } from '#lib/diagram/theme.js';
+	import { changeColors, lightDark } from '#lib/diagram/theme.js';
 	import { age } from '#lib/time.js';
 	import ChevronLeft from '~icons/carbon/chevron-left';
 	import ChevronRight from '~icons/carbon/chevron-right';
@@ -35,22 +35,22 @@
 >
 	{#if diff}
 		<div
-			class="flex flex-wrap items-baseline gap-x-4 gap-y-1 self-center rounded-md bg-white px-3 py-2 text-xs text-slate-600 shadow-[0_0_0_1px_#e2e8f0,0_6px_16px_-8px_rgb(15_23_42/0.25)]"
+			class="flex flex-wrap items-baseline gap-x-4 gap-y-1 self-center rounded-md bg-surface px-3 py-2 text-xs text-ink-soft shadow-[0_0_0_1px_var(--color-line),0_6px_16px_-8px_rgb(15_23_42/0.25)]"
 		>
 			{#each Object.entries(changeColors) as [change, color] (change)}
 				<span class="flex items-center gap-1.5">
-					<span class="size-2.5 rounded-full" style:background-color={color}></span>
+					<span class="size-2.5 rounded-full" style:background-color={lightDark(color)}></span>
 					{change}
 				</span>
 			{/each}
 			{#if diff.removed.length}
 				<span class="min-w-0">
-					<span class="font-semibold text-slate-700">removed</span>
+					<span class="font-semibold text-ink-soft">removed</span>
 					<ul class="inline">
 						{#each diff.removed as element (`${element.kind}:${element.id}`)}
 							<li class="inline after:content-[',_'] last:after:content-none">
-								<span class="text-slate-400">{element.kind}</span>
-								<span class="text-slate-800 line-through decoration-rose-500">{element.name}</span>
+								<span class="text-ink-faint">{element.kind}</span>
+								<span class="text-ink line-through decoration-rose-500">{element.name}</span>
 							</li>
 						{/each}
 					</ul>
@@ -61,7 +61,7 @@
 
 	<nav
 		aria-label="Revisions"
-		class="flex items-center gap-3 rounded-lg bg-white p-1.5 text-sm shadow-[0_0_0_1px_#e2e8f0,0_12px_32px_-12px_rgb(15_23_42/0.3)]"
+		class="flex items-center gap-3 rounded-lg bg-surface p-1.5 text-sm shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
 	>
 		<div class="flex items-center gap-1">
 			<Button
@@ -74,7 +74,7 @@
 			>
 				<ChevronLeft aria-hidden="true" class="size-4" />
 			</Button>
-			<span class="px-1 font-mono text-xs whitespace-nowrap text-slate-700" aria-live="polite">
+			<span class="px-1 font-mono text-xs whitespace-nowrap text-ink-soft" aria-live="polite">
 				rev {diagram.n} of {latest}
 			</span>
 			<Button
@@ -89,8 +89,8 @@
 			</Button>
 		</div>
 
-		<p class="flex min-w-0 items-baseline gap-2 text-slate-600">
-			<span class="max-w-80 truncate text-slate-800" title={diagram.message}>
+		<p class="flex min-w-0 items-baseline gap-2 text-ink-soft">
+			<span class="max-w-80 truncate text-ink" title={diagram.message}>
 				{diagram.message}
 			</span>
 			<time
@@ -108,8 +108,8 @@
 			</Button>
 		{/if}
 
-		<label class="flex items-center gap-2 pr-2 whitespace-nowrap text-slate-700 select-none">
-			<input type="checkbox" bind:checked={showChanges} class="size-4 accent-blue-600" />
+		<label class="flex items-center gap-2 pr-2 whitespace-nowrap text-ink-soft select-none">
+			<input type="checkbox" bind:checked={showChanges} class="size-4" />
 			Highlight changes
 		</label>
 	</nav>

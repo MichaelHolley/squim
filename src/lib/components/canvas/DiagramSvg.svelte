@@ -2,7 +2,14 @@
 	import type { SVGAttributes } from 'svelte/elements';
 	import type { DiagramGroup, DiagramSnapshot } from '#lib/diagram/schema.js';
 	import type { SceneDiff } from '#lib/diagram/diff.js';
-	import { changeColors, edgeColor, edgeHighlightColor } from '#lib/diagram/theme.js';
+	import {
+		changeColors,
+		edgeColor,
+		edgeHighlightColor,
+		paint,
+		shadowColor,
+		type Color
+	} from '#lib/diagram/theme.js';
 	import EdgePath from './EdgePath.svelte';
 	import GroupFrame from './GroupFrame.svelte';
 	import NodeShape from './NodeShape.svelte';
@@ -66,7 +73,7 @@
 	{...rest}
 >
 	<defs>
-		{#snippet arrow(id: string, color: string)}
+		{#snippet arrow(id: string, color: Color)}
 			<marker
 				{id}
 				viewBox="0 0 10 10"
@@ -77,7 +84,7 @@
 				markerHeight="10.5"
 				orient="auto-start-reverse"
 			>
-				<path d="M 1 1.5 L 9 5 L 1 8.5 Q 2.5 5 1 1.5 Z" fill={color} />
+				<path d="M 1 1.5 L 9 5 L 1 8.5 Q 2.5 5 1 1.5 Z" {...paint({ fill: color })} />
 			</marker>
 		{/snippet}
 		{@render arrow('arrow', edgeColor)}
@@ -90,8 +97,20 @@
 			{/each}
 		{/if}
 		<filter id="node-shadow" x="-20%" y="-20%" width="140%" height="160%">
-			<feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.06" />
-			<feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06" />
+			<feDropShadow
+				dx="0"
+				dy="1"
+				stdDeviation="1"
+				flood-opacity="0.06"
+				{...paint({ 'flood-color': shadowColor })}
+			/>
+			<feDropShadow
+				dx="0"
+				dy="4"
+				stdDeviation="6"
+				flood-opacity="0.06"
+				{...paint({ 'flood-color': shadowColor })}
+			/>
 		</filter>
 	</defs>
 
