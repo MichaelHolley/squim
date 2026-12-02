@@ -10,7 +10,7 @@
 
 	const variants = {
 		solid:
-			'bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(30_64_175/0.35),0_6px_16px_-6px_rgb(37_99_235/0.55)] hover:bg-accent-wash0 active:bg-blue-700 active:shadow-[inset_0_1px_2px_rgb(30_58_138/0.4)]',
+			'bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(30_64_175/0.35),0_6px_16px_-6px_rgb(37_99_235/0.55)] hover:bg-blue-500 active:bg-blue-700 active:shadow-[inset_0_1px_2px_rgb(30_58_138/0.4)]',
 		outline:
 			'bg-surface text-accent shadow-[inset_0_0_0_1px_var(--color-accent-line),0_1px_2px_rgb(15_23_42/0.06)] hover:bg-accent-wash hover:shadow-[inset_0_0_0_1px_var(--color-accent-line-strong)] active:bg-accent-tint',
 		danger:
