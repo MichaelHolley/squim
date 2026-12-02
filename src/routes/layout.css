@@ -1,1 +1,35 @@
 @import 'tailwindcss';
+
+@theme {
+	--color-canvas: light-dark(var(--color-slate-50), var(--color-slate-950));
+	--color-dot: light-dark(var(--color-slate-200), var(--color-slate-800));
+	--color-surface: light-dark(var(--color-white), var(--color-slate-900));
+	--color-surface-sunken: light-dark(var(--color-slate-100), var(--color-slate-800));
+
+	--color-ink: light-dark(var(--color-slate-900), var(--color-slate-100));
+	--color-ink-soft: light-dark(var(--color-slate-700), var(--color-slate-300));
+	--color-ink-muted: light-dark(var(--color-slate-500), var(--color-slate-400));
+	--color-ink-faint: light-dark(var(--color-slate-400), var(--color-slate-500));
+
+	--color-line: light-dark(var(--color-slate-200), var(--color-slate-800));
+	--color-line-strong: light-dark(var(--color-slate-300), var(--color-slate-700));
+
+	--color-accent: light-dark(var(--color-blue-700), var(--color-blue-300));
+	--color-accent-strong: light-dark(var(--color-blue-800), var(--color-blue-200));
+	--color-accent-wash: light-dark(var(--color-blue-50), var(--color-blue-950));
+	--color-accent-tint: light-dark(var(--color-blue-100), var(--color-blue-900));
+	--color-accent-line: light-dark(var(--color-blue-200), var(--color-blue-800));
+	--color-accent-line-strong: light-dark(var(--color-blue-400), var(--color-blue-500));
+
+	--color-danger: light-dark(var(--color-red-700), var(--color-red-400));
+	--color-danger-strong: light-dark(var(--color-rose-900), var(--color-rose-200));
+	--color-danger-wash: light-dark(var(--color-rose-50), var(--color-rose-950));
+	--color-danger-line: light-dark(var(--color-rose-300), var(--color-rose-800));
+}
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+		accent-color: var(--color-accent);
+	}
+}

@@ -40,10 +40,7 @@
 	{#snippet footer()}
 		{#if data.emailPasswordEnabled}
 			No account yet?
-			<a
-				href="{resolve('/sign-up')}{data.search}"
-				class="text-slate-900 underline underline-offset-2"
-			>
+			<a href="{resolve('/sign-up')}{data.search}" class="text-ink underline underline-offset-2">
 				Create one
 			</a>
 		{/if}

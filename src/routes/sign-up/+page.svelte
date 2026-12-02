@@ -48,10 +48,7 @@
 	{#snippet footer()}
 		{#if data.emailPasswordEnabled}
 			Already have an account?
-			<a
-				href="{resolve('/sign-in')}{data.search}"
-				class="text-slate-900 underline underline-offset-2"
-			>
+			<a href="{resolve('/sign-in')}{data.search}" class="text-ink underline underline-offset-2">
 				Sign in
 			</a>
 		{/if}

@@ -8,13 +8,16 @@
 	let { summary, children, class: className, ...rest }: Props = $props();
 </script>
 
-<details {...rest} class={['group rounded-sm bg-white shadow-[0_0_0_1px_#e2e8f0]', className]}>
+<details
+	{...rest}
+	class={['group rounded-sm bg-surface shadow-[0_0_0_1px_var(--color-line)]', className]}
+>
 	<summary
-		class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-slate-900 select-none [&::-webkit-details-marker]:hidden"
+		class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-ink select-none [&::-webkit-details-marker]:hidden"
 	>
 		<ChevronRight
 			aria-hidden="true"
-			class="size-4 text-slate-500 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+			class="size-4 text-ink-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
 		/>
 		{summary}
 	</summary>

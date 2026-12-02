@@ -7,10 +7,10 @@
 </script>
 
 <AuthFrame title="Connect {data.clientName}">
-	<div class="grid gap-4 text-sm text-slate-700">
+	<div class="grid gap-4 text-sm text-ink-soft">
 		<p>
-			<strong class="font-semibold text-slate-900">{data.clientName}</strong>
-			{#if data.clientHost}<span class="text-slate-500">({data.clientHost})</span>{/if}
+			<strong class="font-semibold text-ink">{data.clientName}</strong>
+			{#if data.clientHost}<span class="text-ink-muted">({data.clientHost})</span>{/if}
 			wants to use your squim account as {data.user?.name}. It will be able to:
 		</p>
 		<ul class="grid list-disc gap-1 pl-5">
@@ -18,15 +18,11 @@
 				<li>{description}</li>
 			{/each}
 		</ul>
-		<p class="text-slate-500">
+		<p class="text-ink-muted">
 			After you allow it, you'll be sent back to
-			<span class="font-mono text-slate-700">{data.redirectTarget}</span>.
+			<span class="font-mono text-ink-soft">{data.redirectTarget}</span>.
 			{#if data.clientUri}
-				<a
-					href={data.clientUri}
-					rel="noreferrer"
-					class="text-slate-900 underline underline-offset-2"
-				>
+				<a href={data.clientUri} rel="noreferrer" class="text-ink underline underline-offset-2">
 					About this app
 				</a>
 			{/if}

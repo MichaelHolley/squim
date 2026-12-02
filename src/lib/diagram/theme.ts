@@ -1,20 +1,77 @@
 import type { Change } from './diff.ts';
 import type { Tone } from './schema.ts';
 
-export const tones: Record<Tone, { fill: string; stroke: string; text: string; accent: string }> = {
-	neutral: { fill: '#ffffff', stroke: '#cbd5e1', text: '#0f172a', accent: '#64748b' },
-	blue: { fill: '#eff6ff', stroke: '#93c5fd', text: '#1e3a8a', accent: '#3b82f6' },
-	green: { fill: '#ecfdf5', stroke: '#86efac', text: '#14532d', accent: '#22c55e' },
-	amber: { fill: '#fffbeb', stroke: '#fcd34d', text: '#78350f', accent: '#f59e0b' },
-	rose: { fill: '#fff1f2', stroke: '#fda4af', text: '#881337', accent: '#f43f5e' },
-	violet: { fill: '#f5f3ff', stroke: '#c4b5fd', text: '#4c1d95', accent: '#8b5cf6' }
+export type Color = { light: string; dark: string };
+
+const color = (light: string, dark: string): Color => ({ light, dark });
+
+export const tones: Record<Tone, { fill: Color; stroke: Color; text: Color; accent: Color }> = {
+	neutral: {
+		fill: color('#ffffff', '#1e293b'),
+		stroke: color('#cbd5e1', '#475569'),
+		text: color('#0f172a', '#f1f5f9'),
+		accent: color('#64748b', '#94a3b8')
+	},
+	blue: {
+		fill: color('#eff6ff', '#172554'),
+		stroke: color('#93c5fd', '#1d4ed8'),
+		text: color('#1e3a8a', '#dbeafe'),
+		accent: color('#3b82f6', '#60a5fa')
+	},
+	green: {
+		fill: color('#ecfdf5', '#052e16'),
+		stroke: color('#86efac', '#15803d'),
+		text: color('#14532d', '#dcfce7'),
+		accent: color('#22c55e', '#4ade80')
+	},
+	amber: {
+		fill: color('#fffbeb', '#451a03'),
+		stroke: color('#fcd34d', '#b45309'),
+		text: color('#78350f', '#fef3c7'),
+		accent: color('#f59e0b', '#fbbf24')
+	},
+	rose: {
+		fill: color('#fff1f2', '#4c0519'),
+		stroke: color('#fda4af', '#be123c'),
+		text: color('#881337', '#ffe4e6'),
+		accent: color('#f43f5e', '#fb7185')
+	},
+	violet: {
+		fill: color('#f5f3ff', '#2e1065'),
+		stroke: color('#c4b5fd', '#6d28d9'),
+		text: color('#4c1d95', '#ede9fe'),
+		accent: color('#8b5cf6', '#a78bfa')
+	}
 };
 
-export const edgeColor = '#94a3b8';
-export const edgeHighlightColor = '#2563eb';
-export const edgeLabelColor = '#475569';
+export const edgeColor = color('#94a3b8', '#64748b');
+export const edgeHighlightColor = color('#2563eb', '#60a5fa');
+export const edgeLabelColor = color('#475569', '#cbd5e1');
+export const edgeLabelFill = color('#ffffff', '#0f172a');
+export const edgeLabelStroke = color('#e2e8f0', '#334155');
+export const canvasColor = color('#ffffff', '#020617');
+export const shadowColor = color('#0f172a', '#000000');
 
-export const changeColors: Record<Change, string> = { added: '#16a34a', changed: '#d97706' };
+export const changeColors: Record<Change, Color> = {
+	added: color('#16a34a', '#4ade80'),
+	changed: color('#d97706', '#fbbf24')
+};
+
+export const lightDark = ({ light, dark }: Color) => `light-dark(${light}, ${dark})`;
+
+type PaintProperty = 'fill' | 'stroke' | 'flood-color';
+
+/** Light attributes serve renderers without `light-dark()`; the style follows the page's `color-scheme`, so a standalone SVG stays light. */
+export function paint(colors: Partial<Record<PaintProperty, Color>>) {
+	const entries = Object.entries(colors).filter((entry): entry is [PaintProperty, Color] =>
+		Boolean(entry[1])
+	);
+
+	return {
+		...Object.fromEntries(entries.map(([property, { light }]) => [property, light])),
+		style: entries.map(([property, value]) => `${property}: ${lightDark(value)}`).join('; ')
+	};
+}
 
 export const fontFamily =
 	'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
