@@ -10,7 +10,7 @@ A live diagram canvas for AI agents. An agent describes a diagram through MCP: b
 - **Good-looking by default.** Agents choose _meaning_, not pixels: a shape (`cylinder` for a database, `diamond` for a decision) and a tone (`blue`, `green`, …). Squim owns the layout and the visual style, so every diagram is consistent and readable.
 - **Built for agents.** Agents edit with small, typed operations against a revision number. A bad edit saves nothing and returns every problem with a fix hint. Two agents editing at once get a conflict instead of overwriting each other's work.
 - **Nothing is lost.** Every edit creates a new revision; earlier versions are kept until you delete the diagram, and you can step back through them to see exactly what each edit changed.
-- **Private by default.** Agents sign in to your squim account through OAuth, so every diagram they draw is yours alone until you choose to make it public. Disconnect an agent at any time.
+- **Private by default.** Agents sign in to your squim account through OAuth, so every diagram they draw is yours alone until you share it with other accounts or make it public. Disconnect an agent at any time.
 
 ## How it works
 
@@ -22,14 +22,14 @@ browser ◀── animated SVG canvas ◀── live stream (query.live) ◀─�
 
 ### MCP tools
 
-| Tool             | What it does                                                        |
-| ---------------- | ------------------------------------------------------------------- |
-| `diagram_find`   | List your diagrams, most recently edited first, optionally filtered |
-| `diagram_create` | Create a diagram from a full scene; returns the live canvas URL     |
-| `diagram_get`    | Read a diagram as a compact outline, including its current revision |
-| `diagram_edit`   | Apply a batch of operations on top of a known revision              |
-| `diagram_export` | Render a diagram as a standalone SVG, with its download URL         |
-| `diagram_delete` | Permanently delete a diagram and all its revisions                  |
+| Tool             | What it does                                                         |
+| ---------------- | -------------------------------------------------------------------- |
+| `diagram_find`   | List your own and shared diagrams, newest first, optionally filtered |
+| `diagram_create` | Create a diagram from a full scene; returns the live canvas URL      |
+| `diagram_get`    | Read a diagram as a compact outline, including its current revision  |
+| `diagram_edit`   | Apply a batch of operations on top of a known revision               |
+| `diagram_export` | Render a diagram as a standalone SVG, with its download URL          |
+| `diagram_delete` | Permanently delete a diagram and all its revisions                   |
 
 `diagram_get`, `diagram_edit`, `diagram_export` and `diagram_delete` address a diagram by its id, the one in its canvas URL, which `diagram_find` and every outline report. The key an agent picks on `diagram_create` keeps a retried create from making a second diagram.
 
@@ -51,7 +51,7 @@ pnpm dev
 3. Authenticate: in Claude Code run `/mcp` and choose **Authenticate**. The browser opens, you sign in and allow the agent, and from then on it draws as you.
 4. Ask the agent for a diagram, e.g. _"Draw our checkout architecture with squim"_, and watch it appear.
 
-`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, step back and forward through a diagram's revisions with each one's message and time, tick **Highlight changes** to mark what was added or changed since the revision before (and list what was removed), use **Download SVG** to save the revision you're looking at, and **Present** to show the diagram full screen without the page controls. **Delete** removes a diagram and its whole history for good, after you confirm. Diagrams are private to their owner: other accounts get a not-found, visitors who aren't signed in are sent to sign-in, and two people can use the same diagram key. **Make public** lets anyone with a diagram's URL watch its latest revision live and download it as SVG, without an account. Only the owner sees earlier revisions, edits, deletes or makes it private again, and visibility can't be changed through MCP, so an agent can't publish a diagram. Public diagrams aren't listed anywhere. **Settings** lists every agent you allowed, with setup steps for connecting a new one; disconnecting one cuts it off immediately. It also downloads all your diagrams as one zip, each at its latest revision as SVG and JSON, and deletes your account: every diagram you own goes with it, along with your sessions and agent connections.
+`/` lists your diagrams, newest first, and each one is live at its own URL. Scroll to zoom, drag to pan, hover a connection or a node to trace its lines through a busy diagram, step back and forward through a diagram's revisions with each one's message and time, tick **Highlight changes** to mark what was added or changed since the revision before (and list what was removed), use **Download SVG** to save the revision you're looking at, and **Present** to show the diagram full screen without the page controls. **Delete** removes a diagram and its whole history for good, after you confirm. Diagrams are private to their owner: other accounts get a not-found, visitors who aren't signed in are sent to sign-in, and two people can use the same diagram key. **Share** adds another squim account as an editor by their email, with access straight away. Editors can do everything the owner can except delete: see earlier revisions, edit through their own agents, change visibility, and add or remove editors. Shared diagrams appear in an editor's overview and in `diagram_find` with their owner's name, and removing an editor cuts them off immediately, in the browser and through MCP. **Make public** lets anyone with a diagram's URL watch its latest revision live and download it as SVG, without an account. Visibility and editors can't be changed through MCP, so an agent can't publish or share a diagram. Public diagrams aren't listed anywhere. **Settings** lists every agent you allowed, with setup steps for connecting a new one; disconnecting one cuts it off immediately. It also downloads all your own and shared diagrams as one zip, each at its latest revision as SVG and JSON, and deletes your account along with your sessions and agent connections. A diagram you own alone goes with it; one with editors passes, with its URL, revisions and visibility, to the editor added first, who becomes its owner (its key gets a numeric suffix if they already use it).
 
 In production, set `ORIGIN` to the public HTTPS URL. Agent tokens are bound to `${ORIGIN}/mcp`. To host squim with Docker behind Traefik, follow the [deployment guide](docs/deployment.md).
 

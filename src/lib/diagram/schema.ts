@@ -206,6 +206,14 @@ export type DiagramSnapshot = {
 /** A snapshot with its message and time. A message describes the edit from the revision before, so it is history. */
 export type DiagramRevision = DiagramSnapshot & Pick<Revision, 'at' | 'message'>;
 
+/** A diagram in its viewer's overview. `sharedBy` names the owner when the viewer is an editor. */
+export type DiagramSummary = DiagramRevision & { sharedBy: string | null };
+
+export type Person = { id: string; name: string; email: string };
+
 export type DiagramView = { public: boolean } & (
-	(DiagramRevision & { canEdit: true }) | (DiagramSnapshot & { canEdit: false })
+	| (DiagramRevision & { canEdit: true; canDelete: boolean; owner: Person; editors: Person[] })
+	| (DiagramSnapshot & { canEdit: false })
 );
+
+export type EditableDiagram = Extract<DiagramView, { canEdit: true }>;

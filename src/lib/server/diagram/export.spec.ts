@@ -1,9 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
-import { createTestUser } from '#lib/server/db/test-users.js';
+import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import { exportDiagrams } from './export.ts';
-import { commitRevision, createDiagram } from './store.ts';
+import { addEditor, commitRevision, createDiagram } from './store.ts';
 
 const scene = (label: string) => sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label }] });
 
@@ -14,19 +14,23 @@ async function create(owner: string, key: string, label: string) {
 }
 
 describe('exportDiagrams', () => {
-	it("holds the latest revision of each of the user's own diagrams, as SVG and JSON", async () => {
+	it('holds the latest revision of each diagram the user owns or edits, as SVG and JSON', async () => {
 		const alice = createTestUser('alice');
 		const bob = createTestUser('bob');
 		const edited = await create(alice, 'edited', 'Old');
-		await commitRevision(edited, 1, 'rename', scene('New'));
+		await commitRevision(edited, alice, 1, 'rename', scene('New'));
 		await create(alice, 'untouched', 'Kept');
 		await create(bob, 'foreign', 'Bobs');
+		const shared = await create(bob, 'shared', 'Shared');
+		addEditor(shared.id, bob, emailOf(alice));
 
 		const files = unzipSync(exportDiagrams(alice));
 
 		expect(Object.keys(files).sort()).toEqual([
 			'edited.json',
 			'edited.svg',
+			'shared.json',
+			'shared.svg',
 			'untouched.json',
 			'untouched.svg'
 		]);

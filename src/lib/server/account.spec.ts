@@ -4,8 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
 import { revision, session, user } from '#lib/server/db/schema.js';
-import { createTestUser } from '#lib/server/db/test-users.js';
-import { createDiagram, nextChange, setVisibility } from '#lib/server/diagram/store.js';
+import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
+import {
+	addEditor,
+	createDiagram,
+	getDiagram,
+	nextChange,
+	setVisibility,
+	viewDiagram
+} from '#lib/server/diagram/store.js';
 import { deleteAccount } from './account.ts';
 
 const scene = sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label: 'A' }] });
@@ -51,5 +58,55 @@ describe('deleteAccount', () => {
 		deleteAccount(alice);
 
 		expect(await changed).toMatchObject({ id: shown.id });
+	});
+
+	it('passes a shared diagram to the editor added first, keeping its id, revisions and visibility', async () => {
+		const alice = createTestUser('alice');
+		const bob = createTestUser('bob');
+		const carol = createTestUser('carol');
+		const shared = await create(alice, 'payments');
+		setVisibility(shared.id, alice, true);
+		addEditor(shared.id, alice, emailOf(bob));
+		addEditor(shared.id, alice, emailOf(carol));
+		const changed = nextChange({ userId: bob });
+
+		deleteAccount(alice);
+
+		await expect(changed).resolves.toMatchObject({ id: shared.id });
+		expect(getDiagram(shared.id, bob, 'delete')).toMatchObject({ key: 'payments', public: true });
+		expect(viewDiagram(shared.id, carol)).toMatchObject({
+			canDelete: false,
+			owner: { id: bob },
+			editors: [{ id: carol }]
+		});
+		expect(db.select().from(revision).where(eq(revision.diagramId, shared.id)).all()).toHaveLength(
+			1
+		);
+	});
+
+	it('suffixes the key when the new owner already uses it', async () => {
+		const alice = createTestUser('alice');
+		const bob = createTestUser('bob');
+		const shared = await create(alice, 'payments');
+		await create(bob, 'payments');
+		await create(bob, 'payments-2');
+		addEditor(shared.id, alice, emailOf(bob));
+
+		deleteAccount(alice);
+
+		expect(getDiagram(shared.id, bob, 'delete')?.key).toBe('payments-3');
+	});
+
+	it("drops a deleted editor from others' diagrams and tells their open pages", async () => {
+		const alice = createTestUser('alice');
+		const bob = createTestUser('bob');
+		const shared = await create(alice, 'team');
+		addEditor(shared.id, alice, emailOf(bob));
+		const changed = nextChange({ id: shared.id });
+
+		deleteAccount(bob);
+
+		await expect(changed).resolves.toMatchObject({ id: shared.id });
+		expect(viewDiagram(shared.id, alice)).toMatchObject({ editors: [] });
 	});
 });

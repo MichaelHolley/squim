@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { DiagramRevision } from '#lib/diagram/schema.js';
+	import type { DiagramSummary } from '#lib/diagram/schema.js';
 	import { metrics } from '#lib/diagram/theme.js';
 	import { age } from '#lib/time.js';
 	import DiagramSvg from './DiagramSvg.svelte';
 
-	let { diagram }: { diagram: DiagramRevision } = $props();
+	let { diagram }: { diagram: DiagramSummary } = $props();
 
 	const { margin } = metrics;
 	const viewBox = $derived(
@@ -34,7 +34,10 @@
 	<div class="flex items-baseline justify-between gap-4 border-t border-line-strong px-4 py-3">
 		<div class="min-w-0">
 			<h2 class="truncate text-[15px] font-semibold text-ink">{diagram.title}</h2>
-			<p class="truncate font-mono text-xs text-ink-muted">{diagram.key}</p>
+			<p class="truncate text-xs text-ink-muted">
+				<span class="font-mono">{diagram.key}</span>
+				{#if diagram.sharedBy}· shared by {diagram.sharedBy}{/if}
+			</p>
 		</div>
 		<dl class="shrink-0 text-right text-xs text-ink-muted">
 			<dt class="sr-only">Revision</dt>

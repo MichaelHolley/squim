@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema.js';
 
@@ -9,3 +10,6 @@ export function createTestUser(name: string): string {
 		.run();
 	return id;
 }
+
+export const emailOf = (id: string): string =>
+	db.select({ email: user.email }).from(user).where(eq(user.id, id)).get()!.email;
