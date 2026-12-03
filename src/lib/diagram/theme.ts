@@ -7,37 +7,37 @@ const color = (light: string, dark: string): Color => ({ light, dark });
 
 export const tones: Record<Tone, { fill: Color; stroke: Color; text: Color; accent: Color }> = {
 	neutral: {
-		fill: color('#ffffff', '#1e293b'),
+		fill: color('#ffffff', '#2f3e54'),
 		stroke: color('#cbd5e1', '#475569'),
 		text: color('#0f172a', '#f1f5f9'),
 		accent: color('#64748b', '#94a3b8')
 	},
 	blue: {
-		fill: color('#eff6ff', '#172554'),
+		fill: color('#eff6ff', '#223a85'),
 		stroke: color('#93c5fd', '#1d4ed8'),
 		text: color('#1e3a8a', '#dbeafe'),
 		accent: color('#3b82f6', '#60a5fa')
 	},
 	green: {
-		fill: color('#ecfdf5', '#052e16'),
+		fill: color('#ecfdf5', '#115029'),
 		stroke: color('#86efac', '#15803d'),
 		text: color('#14532d', '#dcfce7'),
 		accent: color('#22c55e', '#4ade80')
 	},
 	amber: {
-		fill: color('#fffbeb', '#451a03'),
+		fill: color('#fffbeb', '#6c2e0c'),
 		stroke: color('#fcd34d', '#b45309'),
 		text: color('#78350f', '#fef3c7'),
 		accent: color('#f59e0b', '#fbbf24')
 	},
 	rose: {
-		fill: color('#fff1f2', '#4c0519'),
+		fill: color('#fff1f2', '#7a1030'),
 		stroke: color('#fda4af', '#be123c'),
 		text: color('#881337', '#ffe4e6'),
 		accent: color('#f43f5e', '#fb7185')
 	},
 	violet: {
-		fill: color('#f5f3ff', '#2e1065'),
+		fill: color('#f5f3ff', '#44198c'),
 		stroke: color('#c4b5fd', '#6d28d9'),
 		text: color('#4c1d95', '#ede9fe'),
 		accent: color('#8b5cf6', '#a78bfa')
