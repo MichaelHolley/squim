@@ -7,49 +7,49 @@ const color = (light: string, dark: string): Color => ({ light, dark });
 
 export const tones: Record<Tone, { fill: Color; stroke: Color; text: Color; accent: Color }> = {
 	neutral: {
-		fill: color('#ffffff', '#2f3e54'),
-		stroke: color('#cbd5e1', '#475569'),
+		fill: color('#ffffff', '#252d38'),
+		stroke: color('#cbd5e1', '#414b5a'),
 		text: color('#0f172a', '#f1f5f9'),
 		accent: color('#64748b', '#94a3b8')
 	},
 	blue: {
-		fill: color('#eff6ff', '#223a85'),
-		stroke: color('#93c5fd', '#1d4ed8'),
+		fill: color('#eff6ff', '#223554'),
+		stroke: color('#93c5fd', '#2d579b'),
 		text: color('#1e3a8a', '#dbeafe'),
 		accent: color('#3b82f6', '#60a5fa')
 	},
 	green: {
-		fill: color('#ecfdf5', '#115029'),
-		stroke: color('#86efac', '#15803d'),
+		fill: color('#ecfdf5', '#1d4335'),
+		stroke: color('#86efac', '#1f7c47'),
 		text: color('#14532d', '#dcfce7'),
 		accent: color('#22c55e', '#4ade80')
 	},
 	amber: {
-		fill: color('#fffbeb', '#6c2e0c'),
-		stroke: color('#fcd34d', '#b45309'),
+		fill: color('#fffbeb', '#473b25'),
+		stroke: color('#fcd34d', '#936619'),
 		text: color('#78350f', '#fef3c7'),
 		accent: color('#f59e0b', '#fbbf24')
 	},
 	rose: {
-		fill: color('#fff1f2', '#7a1030'),
-		stroke: color('#fda4af', '#be123c'),
+		fill: color('#fff1f2', '#472835'),
+		stroke: color('#fda4af', '#933247'),
 		text: color('#881337', '#ffe4e6'),
 		accent: color('#f43f5e', '#fb7185')
 	},
 	violet: {
-		fill: color('#f5f3ff', '#44198c'),
-		stroke: color('#c4b5fd', '#6d28d9'),
+		fill: color('#f5f3ff', '#322e54'),
+		stroke: color('#c4b5fd', '#59429b'),
 		text: color('#4c1d95', '#ede9fe'),
 		accent: color('#8b5cf6', '#a78bfa')
 	}
 };
 
-export const edgeColor = color('#94a3b8', '#64748b');
+export const edgeColor = color('#94a3b8', '#5f6b7c');
 export const edgeHighlightColor = color('#2563eb', '#60a5fa');
 export const edgeLabelColor = color('#475569', '#cbd5e1');
-export const edgeLabelFill = color('#ffffff', '#0f172a');
-export const edgeLabelStroke = color('#e2e8f0', '#334155');
-export const canvasColor = color('#ffffff', '#020617');
+export const edgeLabelFill = color('#ffffff', '#1e252e');
+export const edgeLabelStroke = color('#e2e8f0', '#3e4855');
+export const canvasColor = color('#ffffff', '#151a21');
 export const shadowColor = color('#0f172a', '#000000');
 
 export const changeColors: Record<Change, Color> = {
