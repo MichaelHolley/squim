@@ -29,11 +29,17 @@ function describeEdge(edge: DiagramEdge) {
 	return `${edge.id}: ${edge.from} -> ${edge.to}${label}${style ? ` [${style}]` : ''}`;
 }
 
-export function toOutline(target: DiagramRecord, revision: Revision): string {
+export function toOutline(
+	target: DiagramRecord,
+	revision: Revision,
+	sharedBy: string | null = null
+): string {
 	const { scene } = revision;
+	// The name is quoted so a crafted owner name can't pass for more header fields or lines.
+	const owner = sharedBy === null ? '' : ` · owner: ${JSON.stringify(sharedBy)} (shared with you)`;
 	const lines = [
 		`# ${scene.title}`,
-		`id: ${target.id} · key: ${target.key} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
+		`id: ${target.id} · key: ${target.key}${owner} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
 		''
 	];
 

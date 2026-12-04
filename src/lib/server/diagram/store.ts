@@ -136,6 +136,17 @@ function editorsOf(id: string): Person[] {
 	);
 }
 
+/** The owner's name when `userId` edits the diagram without owning it, otherwise `null`. */
+export function sharedBy(id: string, userId: string): string | null {
+	const found = db
+		.select({ ownerId: diagram.ownerId, name: user.name })
+		.from(diagram)
+		.innerJoin(user, eq(user.id, diagram.ownerId))
+		.where(and(eq(diagram.id, id), canAccess(userId, 'history')))
+		.get();
+	return found && found.ownerId !== userId ? found.name : null;
+}
+
 function ownerOf(target: DiagramRecord): Person {
 	return db.select(personColumns).from(user).where(eq(user.id, target.ownerId)).get()!;
 }

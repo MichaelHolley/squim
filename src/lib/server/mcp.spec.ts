@@ -242,7 +242,7 @@ describe('MCP tools', () => {
 		expect(removed.text).toContain('db: "Database" [cylinder, blue]\n');
 	});
 
-	it('lets an editor find, read, edit and export a shared diagram, but not delete it', async () => {
+	it('lets an editor find, read, edit and export a shared diagram, naming its owner, but not delete it', async () => {
 		const { id } = await createSample('team-shared');
 		addEditor(id, alice, emailOf(bob));
 
@@ -259,11 +259,16 @@ describe('MCP tools', () => {
 
 		expect(found.text).toContain(`${id} (key team-shared, shared by alice)`);
 		expect(read.text).toContain('# Payments');
+		expect(read.text).toContain(`key: team-shared · owner: "alice" (shared with you) ·`);
 		expect(edit.text).toContain('Saved revision 2.');
+		expect(edit.text).toContain('owner: "alice" (shared with you)');
 		expect(exported.isError).toBe(false);
 		expect(deleted).toMatchObject({ isError: true });
 		expect(deleted.text).toContain('NOT_FOUND');
-		expect((await call('diagram_get', { id })).text).toContain('# Edited by Bob');
+
+		const ownersRead = await call('diagram_get', { id });
+		expect(ownersRead.text).toContain('# Edited by Bob');
+		expect(ownersRead.text).not.toContain('shared with you');
 	});
 
 	it('cuts a removed editor off at once', async () => {
