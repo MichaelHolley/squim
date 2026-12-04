@@ -5,14 +5,14 @@
 	import { goto } from '$app/navigation';
 	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
 	import { reportFailure } from '#lib/report-failure.js';
-	import type { DiagramView } from '#lib/diagram/schema.js';
+	import type { EditableDiagram } from '#lib/diagram/schema.js';
 	import OverflowMenu from '~icons/carbon/overflow-menu-horizontal';
 	import TrashCan from '~icons/carbon/trash-can';
 	import View from '~icons/carbon/view';
 	import ViewOff from '~icons/carbon/view-off';
 	import Button from '#lib/components/common/Button.svelte';
 
-	let { diagram }: { diagram: DiagramView } = $props();
+	let { diagram }: { diagram: EditableDiagram } = $props();
 
 	const id = $props.id();
 	const triggerId = `${id}-trigger`;
@@ -158,15 +158,17 @@
 					Make public
 				{/if}
 			</button>
-			<hr class="mx-2 my-1 border-line" />
-			<button
-				type="button"
-				class={[itemClass, 'text-danger focus:bg-danger-wash focus:text-danger-strong']}
-				onclick={deleteDiagram}
-			>
-				<TrashCan aria-hidden="true" class="size-4" />
-				Delete
-			</button>
+			{#if diagram.canDelete}
+				<hr class="mx-2 my-1 border-line" />
+				<button
+					type="button"
+					class={[itemClass, 'text-danger focus:bg-danger-wash focus:text-danger-strong']}
+					onclick={deleteDiagram}
+				>
+					<TrashCan aria-hidden="true" class="size-4" />
+					Delete
+				</button>
+			{/if}
 		</div>
 	</div>
 </div>

@@ -1,8 +1,8 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestUser } from '#lib/server/db/test-users.js';
-import { setVisibility } from '#lib/server/diagram/store.js';
+import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
+import { addEditor, removeEditor, setVisibility } from '#lib/server/diagram/store.js';
 import { createMcpServer } from './mcp.ts';
 
 async function connectAs(userId: string) {
@@ -22,11 +22,13 @@ async function connectAs(userId: string) {
 let call: Awaited<ReturnType<typeof connectAs>>;
 let callAsBob: typeof call;
 let alice: string;
+let bob: string;
 
 beforeAll(async () => {
 	alice = createTestUser('alice');
+	bob = createTestUser('bob');
 	call = await connectAs(alice);
-	callAsBob = await connectAs(createTestUser('bob'));
+	callAsBob = await connectAs(bob);
 });
 
 const sampleScene = {
@@ -238,5 +240,45 @@ describe('MCP tools', () => {
 		expect(exported.text).toContain('viewBox="0 0 24 24"');
 		expect(unknown.isError).toBe(true);
 		expect(removed.text).toContain('db: "Database" [cylinder, blue]\n');
+	});
+
+	it('lets an editor find, read, edit and export a shared diagram, naming its owner, but not delete it', async () => {
+		const { id } = await createSample('team-shared');
+		addEditor(id, alice, emailOf(bob));
+
+		const found = await callAsBob('diagram_find', { query: 'team-shared' });
+		const read = await callAsBob('diagram_get', { id });
+		const edit = await callAsBob('diagram_edit', {
+			id,
+			baseRevision: 1,
+			message: 'rename',
+			ops: [{ op: 'setTitle', title: 'Edited by Bob' }]
+		});
+		const exported = await callAsBob('diagram_export', { id, revision: 1 });
+		const deleted = await callAsBob('diagram_delete', { id });
+
+		expect(found.text).toContain(`${id} (key team-shared, shared by alice)`);
+		expect(read.text).toContain('# Payments');
+		expect(read.text).toContain(`key: team-shared · owner: "alice" (shared with you) ·`);
+		expect(edit.text).toContain('Saved revision 2.');
+		expect(edit.text).toContain('owner: "alice" (shared with you)');
+		expect(exported.isError).toBe(false);
+		expect(deleted).toMatchObject({ isError: true });
+		expect(deleted.text).toContain('NOT_FOUND');
+
+		const ownersRead = await call('diagram_get', { id });
+		expect(ownersRead.text).toContain('# Edited by Bob');
+		expect(ownersRead.text).not.toContain('shared with you');
+	});
+
+	it('cuts a removed editor off at once', async () => {
+		const { id } = await createSample('team-revoked');
+		addEditor(id, alice, emailOf(bob));
+		removeEditor(id, alice, bob);
+
+		const read = await callAsBob('diagram_get', { id });
+
+		expect(read.isError).toBe(true);
+		expect(read.text).toContain('NOT_FOUND');
 	});
 });

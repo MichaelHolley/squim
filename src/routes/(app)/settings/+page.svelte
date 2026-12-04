@@ -100,8 +100,8 @@
 		<section class="mt-12">
 			<h2 class={sectionTitle}>Your data</h2>
 			<p class={sectionLead}>
-				A zip with the latest revision of every diagram you own, each as an SVG and as JSON with its
-				scene and layout.
+				A zip with the latest revision of every diagram you own or edit, each as an SVG and as JSON
+				with its scene and layout.
 			</p>
 			<Button variant="outline" href={resolve('/(app)/settings/export')} download class="mt-4">
 				<Download aria-hidden="true" class="size-4" />
@@ -112,9 +112,11 @@
 		<section class="mt-12 rounded-sm bg-surface p-5 shadow-[0_0_0_1px_var(--color-danger-line)]">
 			<h2 class="text-lg font-semibold tracking-tight text-danger-strong">Delete account</h2>
 			<p class={sectionLead}>
-				Deletes your account, every diagram you own with all its revisions, and disconnects all
-				agents. Public links to your diagrams stop working. This cannot be undone, so download your
-				diagrams first if you want to keep them.
+				Deletes your account, every diagram you own alone with all its revisions, and disconnects
+				all agents. Public links to those diagrams stop working. A diagram you shared passes, with
+				its revisions and link, to the editor added first, and you lose access to diagrams others
+				shared with you. This cannot be undone, so download your diagrams first if you want to keep
+				them.
 			</p>
 			<form {...deleteAccount} class="mt-4 grid max-w-sm gap-4">
 				<AuthField

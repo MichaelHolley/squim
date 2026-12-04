@@ -1,10 +1,12 @@
-import { error } from '@sveltejs/kit';
-import { command, getRequestEvent, query } from '$app/server';
+import { error, invalid } from '@sveltejs/kit';
+import { command, form, getRequestEvent, query } from '$app/server';
 import { z } from 'zod';
 import { diagramIdSchema } from '#lib/diagram/schema.js';
 import { getUser, requireUser } from '#lib/server/guard.js';
 import {
+	addEditor,
 	deleteDiagram,
+	removeEditor,
 	listSummaries,
 	setVisibility,
 	viewDiagram,
@@ -28,7 +30,7 @@ export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	yield* watchChanges({ ownerId: user.id }, signal, () => listSummaries(user.id));
+	yield* watchChanges({ userId: user.id }, signal, () => listSummaries(user.id));
 });
 
 export const removeDiagram = command(diagramIdSchema, (id) => {
@@ -39,5 +41,21 @@ export const changeVisibility = command(
 	z.object({ id: diagramIdSchema, public: z.boolean() }),
 	({ id, public: isPublic }) => {
 		if (!setVisibility(id, requireUser().id, isPublic)) error(404, 'Diagram not found');
+	}
+);
+
+export const shareDiagram = form(
+	z.object({ id: diagramIdSchema, email: z.email('Enter a valid email address') }),
+	({ id, email }, issue) => {
+		const result = addEditor(id, requireUser().id, email);
+		if (result === 'NOT_FOUND') error(404, 'Diagram not found');
+		if (result === 'NO_ACCOUNT') invalid(issue.email('No squim account uses this email'));
+	}
+);
+
+export const unshareDiagram = command(
+	z.object({ id: diagramIdSchema, userId: z.string().min(1) }),
+	({ id, userId }) => {
+		if (!removeEditor(id, requireUser().id, userId)) error(404, 'Diagram not found');
 	}
 );
