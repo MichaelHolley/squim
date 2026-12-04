@@ -114,9 +114,9 @@
 			<p class={sectionLead}>
 				Deletes your account, every diagram you own alone with all its revisions, and disconnects
 				all agents. Public links to those diagrams stop working. A diagram you shared passes, with
-				its revisions and link, to the editor you added first, and you lose access to diagrams
-				others shared with you. This cannot be undone, so download your diagrams first if you want
-				to keep them.
+				its revisions and link, to the editor added first, and you lose access to diagrams others
+				shared with you. This cannot be undone, so download your diagrams first if you want to keep
+				them.
 			</p>
 			<form {...deleteAccount} class="mt-4 grid max-w-sm gap-4">
 				<AuthField

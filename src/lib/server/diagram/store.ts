@@ -1,5 +1,5 @@
 import { generateRandomString } from 'better-auth/crypto';
-import { and, asc, desc, eq, exists, max, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, max, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
 	diagramIdLength,
@@ -44,11 +44,12 @@ export function canAccess(userId: string | undefined, access: Access): SQL {
 	const owns = eq(diagram.ownerId, userId);
 	if (access === 'delete') return owns;
 
-	const edits = exists(
+	const edits = inArray(
+		diagram.id,
 		db
-			.select({ one: sql`1` })
+			.select({ id: diagramEditor.diagramId })
 			.from(diagramEditor)
-			.where(and(eq(diagramEditor.diagramId, diagram.id), eq(diagramEditor.userId, userId)))
+			.where(eq(diagramEditor.userId, userId))
 	);
 	return access === 'view' ? or(owns, edits, eq(diagram.public, true))! : or(owns, edits)!;
 }
