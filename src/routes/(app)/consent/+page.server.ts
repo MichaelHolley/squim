@@ -6,7 +6,7 @@ import { auth } from '#lib/server/auth.js';
 import type { PageServerLoad } from './$types';
 
 const scopeDescriptions: Record<string, string> = {
-	diagrams: 'Read, create and edit your diagrams',
+	diagrams: 'Read, create, edit and delete your diagrams and markdown documents',
 	openid: 'Confirm who you are',
 	profile: 'See your name',
 	email: 'See your email address',
