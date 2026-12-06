@@ -21,6 +21,12 @@ describe('renderMarkdown', () => {
 		);
 	});
 
+	it('renders a table directly after a paragraph', () => {
+		const html = renderMarkdown('Results:\n| a | b |\n|---|---|\n| 1 | 2 |');
+
+		expect(html).toContain('<p>Results:</p>\n<table>');
+	});
+
 	it('renders an image as a link to it, never as an image', () => {
 		const html = renderMarkdown('![a "chart"](https://tracker.example/pixel.png)');
 

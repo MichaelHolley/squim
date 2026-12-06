@@ -9,21 +9,28 @@ const validateLink = md.validateLink.bind(md);
 md.validateLink = (url) => !/^data:/i.test(url.trim()) && validateLink(url);
 
 const tableCellLimit = 50_000;
-const table = md.block.ruler.__rules__.find((rule) => rule.name === 'table')!.fn;
+const { fn: table, alt: tableAlt } = md.block.ruler.__rules__.find(
+	(rule) => rule.name === 'table'
+)!;
 
 // markdown-it fills every short row up to the header's width, so a few kilobytes of table can parse into millions of cells.
-md.block.ruler.at('table', (state, startLine, endLine, silent) => {
-	const cells = Number(state.env.tableCells ?? 0);
-	if (cells > tableCellLimit) {
-		state.env.tablesCut = true;
-		return false;
-	}
+md.block.ruler.at(
+	'table',
+	(state, startLine, endLine, silent) => {
+		const cells = Number(state.env.tableCells ?? 0);
+		if (cells > tableCellLimit) {
+			state.env.tablesCut = true;
+			return false;
+		}
 
-	const before = state.tokens.length;
-	const found = table(state, startLine, endLine, silent);
-	state.env.tableCells = cells + (state.tokens.length - before) / 3;
-	return found;
-});
+		const before = state.tokens.length;
+		const found = table(state, startLine, endLine, silent);
+		state.env.tableCells = cells + (state.tokens.length - before) / 3;
+		return found;
+	},
+	// at() resets the rule's alt chains, and without them a table can't directly follow a paragraph.
+	{ alt: [...tableAlt] }
+);
 
 md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 	if (env?.preview) return '';
