@@ -21,7 +21,7 @@ import {
 	getSnapshot,
 	listDiagrams
 } from './diagram/store.ts';
-import { applyMarkdownOps } from './markdown/ops.ts';
+import { applyMarkdownOps, documentIssues } from './markdown/ops.ts';
 import { toHeader } from './markdown/outline.ts';
 import {
 	commitMarkdown,
@@ -301,7 +301,11 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 				content: markdownBodySchema
 			}
 		},
-		({ key, message, content }) => reportMarkdown(createMarkdown(userId, key, message, content))
+		({ key, message, content }) => {
+			const issues = documentIssues(content);
+			if (issues.length) return failure(`Nothing saved.\n${formatIssues(issues)}`);
+			return reportMarkdown(createMarkdown(userId, key, message, content));
+		}
 	);
 
 	server.registerTool(

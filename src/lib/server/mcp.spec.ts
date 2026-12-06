@@ -319,6 +319,16 @@ describe('markdown MCP tools', () => {
 		expect(clash.text).toContain(id);
 	});
 
+	it('saves nothing when a short document would render to an enormous page', async () => {
+		const content = '[x]'.repeat(2_000) + '\n\n[x]: /' + 'a'.repeat(5_000);
+		const created = await call('markdown_create', { key: 'md-amplified', message: 'x', content });
+		const found = await call('artifact_find', { query: 'md-amplified' });
+
+		expect(created.isError).toBe(true);
+		expect(created.text).toContain('Nothing saved.\n- TOO_LONG');
+		expect(found.text).not.toContain('key md-amplified');
+	});
+
 	it('edits with replace ops, and saves nothing when an op fails or the base is stale', async () => {
 		const { id } = await createDocument('md-edit');
 

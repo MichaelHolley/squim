@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from './render.ts';
+import { renderMarkdown, renderPreview } from './render.ts';
 
 describe('renderMarkdown', () => {
 	it('escapes raw HTML', () => {
@@ -28,5 +28,17 @@ describe('renderMarkdown', () => {
 		expect(html).toContain(
 			'<a href="https://tracker.example/pixel.png" rel="noopener noreferrer nofollow">a &quot;chart&quot;</a>'
 		);
+	});
+});
+
+describe('renderPreview', () => {
+	it('renders links, bare URLs and images as their text, since its card is a link', () => {
+		const html = renderPreview(
+			'[a](https://a.example) https://b.example ![c](https://c.example) ![](https://d.example)'
+		);
+
+		expect(html).not.toContain('<a');
+		expect(html).not.toContain('d.example');
+		expect(html).toContain('a https://b.example c');
 	});
 });

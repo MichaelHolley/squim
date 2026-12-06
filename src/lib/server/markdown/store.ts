@@ -19,7 +19,7 @@ import {
 	type ArtifactRecord,
 	type CommitResult
 } from '#lib/server/artifact/access.js';
-import { renderDocument, renderMarkdown, titleOf } from './render.ts';
+import { renderDocument, renderPreview, titleOf } from './render.ts';
 
 const revisionColumns = {
 	n: markdownRevision.n,
@@ -146,7 +146,7 @@ export function markdownSummaries(userId: string): MarkdownSummary[] {
 		title,
 		at: latest.at,
 		message: latest.message,
-		preview: renderMarkdown(previewOf(latest.body)),
+		preview: renderPreview(previewOf(latest.body)),
 		sharedBy: artifact.ownerId === userId ? null : ownerName
 	}));
 }

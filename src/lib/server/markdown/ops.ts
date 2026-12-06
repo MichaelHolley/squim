@@ -1,4 +1,5 @@
 import { markdownBodyLimit, type MarkdownOp } from '#lib/markdown/schema.js';
+import { rendersWithin } from './render.ts';
 
 export type MarkdownIssue = {
 	code: 'NO_MATCH' | 'AMBIGUOUS_MATCH' | 'TOO_LONG';
@@ -6,6 +7,34 @@ export type MarkdownIssue = {
 	message: string;
 	fix: string;
 };
+
+export const markdownHtmlLimit = 2_000_000;
+
+/** Reference links repeat their URL at every use and tables fill out short rows, so a body within its limit can still render to hundreds of megabytes on every view. */
+export function documentIssues(body: string): MarkdownIssue[] {
+	if (body.length > markdownBodyLimit) {
+		return [
+			{
+				code: 'TOO_LONG',
+				id: 'document',
+				message: `The document would be ${body.length} characters, over the limit of ${markdownBodyLimit}`,
+				fix: 'Shorten it, or split it into several documents'
+			}
+		];
+	}
+
+	if (!rendersWithin(body, markdownHtmlLimit)) {
+		return [
+			{
+				code: 'TOO_LONG',
+				id: 'document',
+				message: `The document would render to over ${markdownHtmlLimit} characters of HTML`,
+				fix: 'Repeat long links less often, shorten its tables, or split it into several documents'
+			}
+		];
+	}
+	return [];
+}
 
 const occurrences = (body: string, find: string) => body.split(find).length - 1;
 
@@ -48,14 +77,7 @@ export function applyMarkdownOps(
 		next = next.slice(0, at) + op.replace + next.slice(at + op.find.length);
 	});
 
-	if (next.length > markdownBodyLimit) {
-		errors.push({
-			code: 'TOO_LONG',
-			id: 'document',
-			message: `The document would be ${next.length} characters, over the limit of ${markdownBodyLimit}`,
-			fix: 'Shorten it, or split it into several documents'
-		});
-	}
+	errors.push(...documentIssues(next));
 
 	return errors.length ? { errors } : { body: next, errors: [] };
 }

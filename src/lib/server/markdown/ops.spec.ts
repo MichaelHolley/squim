@@ -34,4 +34,19 @@ describe('applyMarkdownOps', () => {
 
 		expect(result.errors).toMatchObject([{ code: 'TOO_LONG' }]);
 	});
+
+	it('refuses a short document whose reference links or tables expand into an enormous page', () => {
+		const wideTable = 'a|'.repeat(100) + '\n' + '-|'.repeat(100) + '\n' + 'x\n'.repeat(600) + '\n';
+		for (const content of [
+			'[x]'.repeat(16_000) + '\n\n[x]: /' + 'a'.repeat(5_000),
+			'[x]'.repeat(16_000) + '\n\n[x]: /' + '&'.repeat(50_000),
+			wideTable.repeat(2)
+		]) {
+			const result = applyMarkdownOps('x', [{ op: 'write', content }]);
+
+			expect(result.errors).toMatchObject([
+				{ code: 'TOO_LONG', message: expect.stringContaining('characters of HTML') }
+			]);
+		}
+	});
 });
