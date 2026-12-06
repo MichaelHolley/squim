@@ -1,19 +1,20 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { shareDiagram, unshareDiagram } from '#lib/diagram.remote.js';
+	import { shareArtifact, unshareArtifact } from '#lib/artifact.remote.js';
 	import { reportFailure } from '#lib/report-failure.js';
-	import type { Person } from '#lib/artifact/schema.js';
-	import type { EditableDiagram } from '#lib/diagram/schema.js';
+	import { artifactNouns, type Person } from '#lib/artifact/schema.js';
+	import type { EditableArtifact } from '#lib/artifact/views.js';
 	import UserMultiple from '~icons/carbon/user-multiple';
 	import AuthField from '#lib/components/auth/AuthField.svelte';
 	import Button from '#lib/components/common/Button.svelte';
 
-	let { diagram }: { diagram: EditableDiagram } = $props();
+	let { artifact }: { artifact: EditableArtifact } = $props();
 
 	const id = $props.id();
 	const popoverId = `${id}-people`;
-	const share = $derived(shareDiagram.for(diagram.id));
+	const share = $derived(shareArtifact.for(artifact.id));
 	const me = $derived(page.data.user?.id);
+	const noun = $derived(artifactNouns[artifact.kind]);
 
 	let removing = $state<string | null>(null);
 
@@ -21,13 +22,13 @@
 		if (removing) return;
 		if (
 			editor.id === me &&
-			!confirm(`Leave “${diagram.title}”? You lose access until someone adds you again.`)
+			!confirm(`Leave “${artifact.title}”? You lose access until someone adds you again.`)
 		)
 			return;
 
 		removing = editor.id;
 		try {
-			await unshareDiagram({ id: diagram.id, userId: editor.id });
+			await unshareArtifact({ id: artifact.id, userId: editor.id });
 		} catch (error) {
 			await reportFailure(error);
 		} finally {
@@ -59,16 +60,16 @@
 	<h2 id="{popoverId}-title" class="text-sm font-semibold text-ink">People with access</h2>
 	<ul class="mt-3 grid gap-3">
 		<li class="flex items-center justify-between gap-3">
-			{@render person(diagram.owner)}
+			{@render person(artifact.owner)}
 			<span class="shrink-0 text-xs text-ink-faint">Owner</span>
 		</li>
-		{#each diagram.editors as editor (editor.id)}
+		{#each artifact.editors as editor (editor.id)}
 			<li class="flex items-center justify-between gap-3">
 				{@render person(editor)}
 				<button
 					type="button"
 					class="shrink-0 rounded px-2 py-1 text-xs font-medium text-ink-soft hover:bg-danger-wash hover:text-danger-strong focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-progress disabled:opacity-60"
-					aria-label={editor.id === me ? 'Leave this diagram' : `Remove ${editor.name}`}
+					aria-label={editor.id === me ? `Leave this ${noun}` : `Remove ${editor.name}`}
 					disabled={removing === editor.id}
 					onclick={() => remove(editor)}
 				>
@@ -87,7 +88,7 @@
 		})}
 		class="mt-4 grid gap-3 border-t border-line pt-4"
 	>
-		<input {...share.fields.id.as('hidden', diagram.id)} />
+		<input {...share.fields.id.as('hidden', artifact.id)} />
 		<AuthField
 			label="Add an editor by their squim email"
 			issues={share.fields.email.issues()}
@@ -100,7 +101,7 @@
 	</form>
 	<p class="mt-3 text-xs text-ink-muted">
 		Editors see earlier revisions, edit through their agents, change visibility and manage editors.
-		Only the owner can delete the diagram.
+		Only the owner can delete the {noun}.
 	</p>
 </div>
 

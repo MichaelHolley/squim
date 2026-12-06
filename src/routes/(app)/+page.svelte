@@ -1,27 +1,33 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { signOut } from '#lib/auth.remote.js';
-	import { watchDiagrams } from '#lib/diagram.remote.js';
+	import { watchArtifacts } from '#lib/artifact.remote.js';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSheet from '#lib/components/canvas/DiagramSheet.svelte';
+	import MarkdownSheet from '#lib/components/markdown/MarkdownSheet.svelte';
 
 	let { data } = $props();
 
-	const diagrams = $derived(await watchDiagrams());
+	const artifacts = $derived(await watchArtifacts());
+
+	const count = (kind: 'diagram' | 'markdown', noun: string) => {
+		const n = artifacts.filter((a) => a.kind === kind).length;
+		return `${n} ${noun}${n === 1 ? '' : 's'}`;
+	};
 
 	let search = $state('');
 
 	const matches = $derived.by(() => {
 		const needle = search.trim().toLowerCase();
 		return needle
-			? diagrams.filter(
-					(d) => d.title.toLowerCase().includes(needle) || d.key.toLowerCase().includes(needle)
+			? artifacts.filter(
+					(a) => a.title.toLowerCase().includes(needle) || a.key.toLowerCase().includes(needle)
 				)
-			: diagrams;
+			: artifacts;
 	});
 </script>
 
-<svelte:head><title>Diagrams · squim</title></svelte:head>
+<svelte:head><title>Artifacts · squim</title></svelte:head>
 
 <main
 	class="min-h-dvh bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px]"
@@ -29,15 +35,14 @@
 	<div class="mx-auto max-w-6xl px-6 py-10">
 		<header class="mb-8 flex flex-wrap items-end justify-between gap-4">
 			<div>
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">Diagrams</h1>
+				<h1 class="text-2xl font-semibold tracking-tight text-ink">Artifacts</h1>
 				<p class="mt-1 text-sm text-ink-muted">
-					{diagrams.length}
-					{diagrams.length === 1 ? 'diagram' : 'diagrams'}, newest first. Open one to follow it
-					live.
+					{count('diagram', 'diagram')} and {count('markdown', 'document')}, newest first. Open one
+					to follow it live.
 				</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-4">
-				{#if diagrams.length > 1}
+				{#if artifacts.length > 1}
 					<label class="block">
 						<span class="sr-only">Filter by title or key</span>
 						<input
@@ -56,9 +61,10 @@
 			</div>
 		</header>
 
-		{#if diagrams.length === 0}
+		{#if artifacts.length === 0}
 			<p class="py-24 text-center text-sm text-ink-muted">
-				Nothing drawn yet. Ask an agent to create a diagram and it will show up here.
+				Nothing here yet. Ask an agent to draw a diagram or write a document and it will show up
+				here.
 				<br />
 				<a class="text-accent underline" href="{resolve('/(app)/settings')}#agents">
 					How to connect an agent
@@ -66,13 +72,17 @@
 			</p>
 		{:else if matches.length === 0}
 			<p class="py-24 text-center text-sm text-ink-muted">
-				No diagram matches “{search}”. Try part of a title or key.
+				Nothing matches “{search}”. Try part of a title or key.
 			</p>
 		{:else}
 			<ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{#each matches as diagram (diagram.id)}
+				{#each matches as artifact (artifact.id)}
 					<li class="contents">
-						<DiagramSheet {diagram} />
+						{#if artifact.kind === 'markdown'}
+							<MarkdownSheet doc={artifact} />
+						{:else}
+							<DiagramSheet diagram={artifact} />
+						{/if}
 					</li>
 				{/each}
 			</ul>

@@ -3,16 +3,16 @@
 	import { on } from 'svelte/events';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import { changeVisibility, removeDiagram } from '#lib/diagram.remote.js';
+	import { changeVisibility, removeArtifact } from '#lib/artifact.remote.js';
 	import { reportFailure } from '#lib/report-failure.js';
-	import type { EditableDiagram } from '#lib/diagram/schema.js';
+	import type { EditableArtifact } from '#lib/artifact/views.js';
 	import OverflowMenu from '~icons/carbon/overflow-menu-horizontal';
 	import TrashCan from '~icons/carbon/trash-can';
 	import View from '~icons/carbon/view';
 	import ViewOff from '~icons/carbon/view-off';
 	import Button from '#lib/components/common/Button.svelte';
 
-	let { diagram }: { diagram: EditableDiagram } = $props();
+	let { artifact }: { artifact: EditableArtifact } = $props();
 
 	const id = $props.id();
 	const triggerId = `${id}-trigger`;
@@ -38,23 +38,24 @@
 	function toggleVisibility() {
 		menu?.hidePopover();
 
-		const makePublic = !diagram.public;
+		const makePublic = !artifact.public;
 		if (
 			makePublic &&
-			!confirm(`Make “${diagram.title}” public? Anyone with its URL can view its latest revision.`)
+			!confirm(`Make “${artifact.title}” public? Anyone with its URL can view its latest revision.`)
 		)
 			return;
 
-		return run('visibility', () => changeVisibility({ id: diagram.id, public: makePublic }));
+		return run('visibility', () => changeVisibility({ id: artifact.id, public: makePublic }));
 	}
 
-	function deleteDiagram() {
+	function deleteArtifact() {
 		menu?.hidePopover();
 
-		if (!confirm(`Delete “${diagram.title}” and all its revisions? This cannot be undone.`)) return;
+		if (!confirm(`Delete “${artifact.title}” and all its revisions? This cannot be undone.`))
+			return;
 
 		return run('delete', async () => {
-			await removeDiagram(diagram.id);
+			await removeArtifact(artifact.id);
 			await goto(resolve('/(app)'));
 		});
 	}
@@ -133,7 +134,7 @@
 		variant="outline"
 		type="button"
 		class="px-2.5 aria-expanded:bg-accent-tint"
-		aria-label="Diagram actions"
+		aria-label="Actions"
 		aria-haspopup="menu"
 		aria-expanded="false"
 		commandfor={menuId}
@@ -150,7 +151,7 @@
 	>
 		<div {...{ focusgroup: 'menu nomemory' }} aria-labelledby={triggerId}>
 			<button type="button" class={itemClass} onclick={toggleVisibility}>
-				{#if diagram.public}
+				{#if artifact.public}
 					<ViewOff aria-hidden="true" class="size-4" />
 					Make private
 				{:else}
@@ -158,12 +159,12 @@
 					Make public
 				{/if}
 			</button>
-			{#if diagram.canDelete}
+			{#if artifact.canDelete}
 				<hr class="mx-2 my-1 border-line" />
 				<button
 					type="button"
 					class={[itemClass, 'text-danger focus:bg-danger-wash focus:text-danger-strong']}
-					onclick={deleteDiagram}
+					onclick={deleteArtifact}
 				>
 					<TrashCan aria-hidden="true" class="size-4" />
 					Delete

@@ -19,3 +19,8 @@ export type Person = { id: string; name: string; email: string };
 
 /** What owners and editors see beside the content, so they can manage the artifact. */
 export type Editing = { canEdit: true; canDelete: boolean; owner: Person; editors: Person[] };
+
+export const artifactNouns: Record<ArtifactKind, string> = {
+	diagram: 'diagram',
+	markdown: 'document'
+};

@@ -17,8 +17,8 @@
 	import Close from '~icons/carbon/close';
 	import Button from '#lib/components/common/Button.svelte';
 	import DiagramSvg from './DiagramSvg.svelte';
-	import DiagramActions from './DiagramActions.svelte';
-	import DiagramPeople from './DiagramPeople.svelte';
+	import ArtifactActions from '#lib/components/common/ArtifactActions.svelte';
+	import ArtifactPeople from '#lib/components/common/ArtifactPeople.svelte';
 
 	type ViewBox = { x: number; y: number; w: number; h: number };
 
@@ -172,8 +172,8 @@
 			Download SVG
 		</Button>
 		{#if diagram.canEdit}
-			<DiagramPeople {diagram} />
-			<DiagramActions {diagram} />
+			<ArtifactPeople artifact={diagram} />
+			<ArtifactActions artifact={diagram} />
 		{/if}
 	{/if}
 </div>
