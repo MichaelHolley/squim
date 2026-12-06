@@ -4,6 +4,7 @@ import {
 	addEditor,
 	deleteArtifact,
 	getArtifact,
+	nextChange,
 	removeEditor,
 	setVisibility,
 	type ArtifactRecord
@@ -97,6 +98,25 @@ describe('commitMarkdown', () => {
 		expect(commitMarkdown(shared, bob, 1, 'edit', 'v2')).toMatchObject({ code: 'NOT_FOUND' });
 		expect(commitMarkdown(deleted, alice, 1, 'edit', 'v2')).toMatchObject({ code: 'NOT_FOUND' });
 		expect(getMarkdownRevision(shared)?.n).toBe(1);
+	});
+});
+
+describe('change events', () => {
+	it("wake the document's page and the overviews of its owner and editors", async () => {
+		const carol = createTestUser('carol');
+		const created = nextChange({ userId: alice });
+		const doc = create(alice, 'md-live', 'v1');
+		await expect(created).resolves.toMatchObject({ id: doc.id });
+
+		addEditor(doc.id, alice, emailOf(carol));
+		const page = nextChange({ id: doc.id });
+		const owner = nextChange({ userId: alice });
+		const editor = nextChange({ userId: carol });
+		commitMarkdown(doc, carol, 1, 'edit', 'v2');
+
+		await expect(page).resolves.toMatchObject({ id: doc.id });
+		await expect(owner).resolves.toMatchObject({ id: doc.id });
+		await expect(editor).resolves.toMatchObject({ id: doc.id });
 	});
 });
 
