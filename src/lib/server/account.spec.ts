@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
-import { diagramRevision, session, user } from '#lib/server/db/schema.js';
+import { artifact, diagramRevision, session, user } from '#lib/server/db/schema.js';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import { addEditor, getArtifact, nextChange, setVisibility } from '#lib/server/artifact/access.js';
 import { createDiagram, viewDiagram } from '#lib/server/diagram/store.js';
+import { createMarkdown, getMarkdownRevision } from '#lib/server/markdown/store.js';
 import { deleteAccount } from './account.ts';
 
 const scene = sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label: 'A' }] });
@@ -104,5 +105,21 @@ describe('deleteAccount', () => {
 
 		await expect(changed).resolves.toMatchObject({ id: shared.id });
 		expect(viewDiagram(shared.id, alice)).toMatchObject({ editors: [] });
+	});
+
+	it('passes a shared document on like a diagram, suffixing only a key the heir uses for a document', async () => {
+		const alice = createTestUser('alice');
+		const bob = createTestUser('bob');
+		const shared = createMarkdown(alice, 'payments', 'init', '# Shared');
+		const alone = createMarkdown(alice, 'notes', 'init', '# Alone');
+		if (shared.status === 'error' || alone.status === 'error') throw new Error('not created');
+		await create(bob, 'payments');
+		addEditor(shared.artifact.id, alice, emailOf(bob));
+
+		deleteAccount(alice);
+
+		expect(getArtifact(shared.artifact.id, bob, 'delete')).toMatchObject({ key: 'payments' });
+		expect(getMarkdownRevision(shared.artifact)?.body).toBe('# Shared');
+		expect(db.select().from(artifact).where(eq(artifact.id, alone.artifact.id)).all()).toEqual([]);
 	});
 });

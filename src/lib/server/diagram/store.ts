@@ -85,6 +85,7 @@ function glyphsFor(scene: Scene): Record<string, IconGlyph> {
 
 function toSnapshot(target: ArtifactRecord, revision: Revision): DiagramSnapshot {
 	return {
+		kind: 'diagram',
 		id: target.id,
 		key: target.key,
 		n: revision.n,

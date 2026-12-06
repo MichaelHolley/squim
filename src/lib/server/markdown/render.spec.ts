@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { renderMarkdown } from './render.ts';
+
+describe('renderMarkdown', () => {
+	it('escapes raw HTML', () => {
+		const html = renderMarkdown('<script>alert(1)</script>\n\nhi <img src=x onerror=alert(1)>');
+
+		expect(html).not.toContain('<script');
+		expect(html).not.toContain('<img');
+		expect(html).toContain('&lt;script&gt;');
+	});
+
+	it('drops script and data links, and marks the rest nofollow', () => {
+		const html = renderMarkdown(
+			'[a](javascript:alert(1)) [b](data:text/html,x) [c](https://example.com)'
+		);
+
+		expect(html).not.toMatch(/href="(javascript|data):/);
+		expect(html).toContain(
+			'<a href="https://example.com" rel="noopener noreferrer nofollow">c</a>'
+		);
+	});
+
+	it('renders an image as a link to it, never as an image', () => {
+		const html = renderMarkdown('![a "chart"](https://tracker.example/pixel.png)');
+
+		expect(html).not.toContain('<img');
+		expect(html).toContain(
+			'<a href="https://tracker.example/pixel.png" rel="noopener noreferrer nofollow">a &quot;chart&quot;</a>'
+		);
+	});
+});
