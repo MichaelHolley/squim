@@ -1,5 +1,6 @@
 import type { DiagramEdge, DiagramGroup, DiagramNode, Revision } from '#lib/diagram/schema.js';
 import type { ArtifactRecord } from '#lib/server/artifact/access.js';
+import { ownerNote } from '#lib/server/artifact/outline.js';
 
 function describeNode(node: DiagramNode) {
 	const style = [
@@ -35,11 +36,9 @@ export function toOutline(
 	sharedBy: string | null = null
 ): string {
 	const { scene } = revision;
-	// The name is quoted so a crafted owner name can't pass for more header fields or lines.
-	const owner = sharedBy === null ? '' : ` · owner: ${JSON.stringify(sharedBy)} (shared with you)`;
 	const lines = [
 		`# ${scene.title}`,
-		`id: ${target.id} · key: ${target.key}${owner} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
+		`id: ${target.id} · key: ${target.key}${ownerNote(sharedBy)} · revision: ${revision.n} · direction: ${scene.direction} · saved: ${revision.at}`,
 		''
 	];
 
