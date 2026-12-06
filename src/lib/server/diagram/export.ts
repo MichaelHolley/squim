@@ -3,7 +3,7 @@ import { render } from 'svelte/server';
 import type { DiagramSnapshot } from '#lib/diagram/schema.js';
 import { metrics } from '#lib/diagram/theme.js';
 import DiagramSvg from '#lib/components/canvas/DiagramSvg.svelte';
-import { listSummaries } from './store.ts';
+import { diagramSummaries } from './store.ts';
 
 export function renderSvg(diagram: DiagramSnapshot): string {
 	const width = diagram.layout.width + 2 * metrics.margin;
@@ -27,7 +27,7 @@ export function renderSvg(diagram: DiagramSnapshot): string {
  * Keys that differ only in case get their id appended, since macOS and Windows unzip case-insensitively.
  */
 export function exportDiagrams(userId: string): Uint8Array<ArrayBuffer> {
-	const diagrams = listSummaries(userId);
+	const diagrams = diagramSummaries(userId);
 
 	const keyCounts = new Map<string, number>();
 	for (const { key } of diagrams) {

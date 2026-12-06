@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Editing } from '#lib/artifact/schema.js';
 import { iconKeys } from './icon-keys.ts';
 
 export const toneSchema = z
@@ -28,15 +29,6 @@ export const idSchema = z
 	.regex(
 		/^[a-z0-9][a-z0-9_-]*$/i,
 		'Use letters, digits, "-" or "_", starting with a letter or digit'
-	);
-
-export const diagramIdLength = 12;
-
-export const diagramIdSchema = z
-	.string()
-	.regex(
-		new RegExp(`^[a-z0-9]{${diagramIdLength}}$`),
-		`A diagram id is ${diagramIdLength} lowercase letters or digits. Use diagram_find to look it up`
 	);
 
 const labelSchema = z.string().min(1).max(120).describe('Short name, 1-4 words');
@@ -209,11 +201,8 @@ export type DiagramRevision = DiagramSnapshot & Pick<Revision, 'at' | 'message'>
 /** A diagram in its viewer's overview. `sharedBy` names the owner when the viewer is an editor. */
 export type DiagramSummary = DiagramRevision & { sharedBy: string | null };
 
-export type Person = { id: string; name: string; email: string };
-
 export type DiagramView = { public: boolean } & (
-	| (DiagramRevision & { canEdit: true; canDelete: boolean; owner: Person; editors: Person[] })
-	| (DiagramSnapshot & { canEdit: false })
+	(DiagramRevision & Editing) | (DiagramSnapshot & { canEdit: false })
 );
 
 export type EditableDiagram = Extract<DiagramView, { canEdit: true }>;

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
-import { addEditor, removeEditor, setVisibility } from '#lib/server/diagram/store.js';
+import { addEditor, removeEditor, setVisibility } from '#lib/server/artifact/access.js';
 import { createMcpServer } from './mcp.ts';
 
 async function connectAs(userId: string) {
@@ -134,7 +134,7 @@ describe('MCP tools', () => {
 		const { text, isError } = await call('diagram_get', { id: 'not-an-id' });
 
 		expect(isError).toBe(true);
-		expect(text).toContain('Use diagram_find');
+		expect(text).toContain('Use artifact_find');
 	});
 
 	it('keeps fields the patch did not send', async () => {

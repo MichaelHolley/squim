@@ -1,5 +1,5 @@
 import type { DiagramEdge, DiagramGroup, DiagramNode, Revision } from '#lib/diagram/schema.js';
-import type { DiagramRecord } from './store.ts';
+import type { ArtifactRecord } from '#lib/server/artifact/access.js';
 
 function describeNode(node: DiagramNode) {
 	const style = [
@@ -30,7 +30,7 @@ function describeEdge(edge: DiagramEdge) {
 }
 
 export function toOutline(
-	target: DiagramRecord,
+	target: ArtifactRecord,
 	revision: Revision,
 	sharedBy: string | null = null
 ): string {

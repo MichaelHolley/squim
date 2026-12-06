@@ -3,24 +3,26 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { db } from '#lib/server/db/index.js';
-import { revision } from '#lib/server/db/schema.js';
+import { diagramRevision } from '#lib/server/db/schema.js';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import {
 	addEditor,
-	commitRevision,
-	createDiagram,
-	deleteDiagram,
-	getDiagram,
-	getSnapshot,
-	listDiagrams,
-	listSummaries,
+	deleteArtifact,
+	getArtifact,
 	nextChange,
 	removeEditor,
 	setVisibility,
-	viewDiagram,
-	viewRevision,
 	watchChanges,
-	type DiagramRecord
+	type ArtifactRecord
+} from '#lib/server/artifact/access.js';
+import {
+	commitRevision,
+	createDiagram,
+	diagramSummaries,
+	getSnapshot,
+	listDiagrams,
+	viewDiagram,
+	viewRevision
 } from './store.ts';
 
 const scene = (title: string, nodeIds: string[] = ['a']) =>
@@ -34,10 +36,10 @@ beforeAll(() => {
 	bob = createTestUser('bob');
 });
 
-async function create(owner: string, key: string, title: string): Promise<DiagramRecord> {
+async function create(owner: string, key: string, title: string): Promise<ArtifactRecord> {
 	const result = await createDiagram(owner, key, 'init', scene(title));
 	if (result.status === 'error') throw new Error(result.message);
-	return result.diagram;
+	return result.artifact;
 }
 
 describe('createDiagram', () => {
@@ -48,9 +50,9 @@ describe('createDiagram', () => {
 		if (first.status === 'error') throw new Error(first.message);
 
 		expect(first.status).toBe('saved');
-		expect(retry).toMatchObject({ status: 'existing', diagram: { id: first.diagram.id } });
+		expect(retry).toMatchObject({ status: 'existing', artifact: { id: first.artifact.id } });
 		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot(getDiagram(first.diagram.id, alice, 'view'))?.title).toBe('One');
+		expect(getSnapshot(getArtifact(first.artifact.id, alice, 'view'))?.title).toBe('One');
 	});
 });
 
@@ -60,23 +62,23 @@ describe('ownership', () => {
 		const theirs = await create(bob, 'shared-key', 'Bob');
 
 		expect(mine.id).not.toBe(theirs.id);
-		expect(getSnapshot(getDiagram(mine.id, alice, 'view'))?.title).toBe('Alice');
-		expect(getSnapshot(getDiagram(theirs.id, bob, 'view'))?.title).toBe('Bob');
+		expect(getSnapshot(getArtifact(mine.id, alice, 'view'))?.title).toBe('Alice');
+		expect(getSnapshot(getArtifact(theirs.id, bob, 'view'))?.title).toBe('Bob');
 	});
 
 	it("hides other users' diagrams from listing and lookup by id", async () => {
 		const secret = await create(alice, 'secret', 'Secret');
 
-		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(secret.id);
-		expect(getDiagram(secret.id, bob, 'view')).toBeUndefined();
-		expect(getDiagram(secret.id, alice, 'view')?.key).toBe('secret');
+		expect(listDiagrams(bob).map((d) => d.artifact.id)).not.toContain(secret.id);
+		expect(getArtifact(secret.id, bob, 'view')).toBeUndefined();
+		expect(getArtifact(secret.id, alice, 'view')?.key).toBe('secret');
 	});
 });
 
 describe('visibility', () => {
 	const levels = ['view', 'history', 'edit', 'delete'] as const;
 	const allowed = (id: string, userId: string | undefined) =>
-		levels.filter((access) => getDiagram(id, userId, access));
+		levels.filter((access) => getArtifact(id, userId, access));
 
 	it('makes a new diagram private: only its owner can reach it at any level', async () => {
 		const fresh = await create(alice, 'fresh-private', 'Fresh');
@@ -127,7 +129,7 @@ describe('visibility', () => {
 		const shown = await create(alice, 'shown-unlisted', 'Shown');
 		setVisibility(shown.id, alice, true);
 
-		expect(listDiagrams(bob).map((d) => d.diagram.id)).not.toContain(shown.id);
+		expect(listDiagrams(bob).map((d) => d.artifact.id)).not.toContain(shown.id);
 	});
 
 	it("refuses other users' attempts to delete or change the visibility of a public diagram", async () => {
@@ -135,8 +137,8 @@ describe('visibility', () => {
 		setVisibility(shown.id, alice, true);
 
 		expect(setVisibility(shown.id, bob, false)).toBeUndefined();
-		expect(deleteDiagram(shown.id, bob)).toBeUndefined();
-		expect(getDiagram(shown.id, alice, 'view')?.public).toBe(true);
+		expect(deleteArtifact(shown.id, bob)).toBeUndefined();
+		expect(getArtifact(shown.id, alice, 'view')?.public).toBe(true);
 	});
 
 	it('hides a diagram again once its owner makes it private, and notifies watchers', async () => {
@@ -153,7 +155,7 @@ describe('visibility', () => {
 describe('sharing', () => {
 	const levels = ['view', 'history', 'edit', 'delete'] as const;
 	const allowed = (id: string, userId: string | undefined) =>
-		levels.filter((access) => getDiagram(id, userId, access));
+		levels.filter((access) => getArtifact(id, userId, access));
 	const editorIds = (id: string, userId: string) => {
 		const view = viewDiagram(id, userId);
 		return view?.canEdit ? view.editors.map((e) => e.id) : null;
@@ -177,7 +179,7 @@ describe('sharing', () => {
 			editors: [{ id: bob, name: 'bob' }]
 		});
 		expect(viewDiagram(shared.id, alice)).toMatchObject({ canDelete: true });
-		expect(deleteDiagram(shared.id, bob)).toBeUndefined();
+		expect(deleteArtifact(shared.id, bob)).toBeUndefined();
 		expect(setVisibility(shared.id, bob, true)?.public).toBe(true);
 	});
 
@@ -221,7 +223,7 @@ describe('sharing', () => {
 		addEditor(shared.id, alice, emailOf(bob));
 		const own = await create(bob, 'same-key', 'Bob');
 
-		const summaries = listSummaries(bob).filter((d) => d.key === 'same-key');
+		const summaries = diagramSummaries(bob).filter((d) => d.key === 'same-key');
 
 		expect(summaries.map((d) => [d.id, d.sharedBy]).sort()).toEqual(
 			[
@@ -277,7 +279,7 @@ describe('commitRevision', () => {
 		const listed = await create(alice, 'listed', 'V1');
 		await commitRevision(listed, alice, 1, 'rename', scene('V2'));
 
-		const rows = listDiagrams(alice).filter((d) => d.diagram.id === listed.id);
+		const rows = listDiagrams(alice).filter((d) => d.artifact.id === listed.id);
 
 		expect(rows.map((d) => [d.latest.n, d.latest.scene.title])).toEqual([[2, 'V2']]);
 	});
@@ -303,9 +305,9 @@ describe('commitRevision', () => {
 	});
 });
 
-describe('deleteDiagram', () => {
+describe('deleteArtifact', () => {
 	const revisionsOf = (id: string) =>
-		db.select().from(revision).where(eq(revision.diagramId, id)).all();
+		db.select().from(diagramRevision).where(eq(diagramRevision.artifactId, id)).all();
 
 	it('removes the diagram and all its revisions for its owner, and notifies watchers', async () => {
 		const doomed = await create(alice, 'doomed', 'V1');
@@ -313,8 +315,8 @@ describe('deleteDiagram', () => {
 		const ownerChange = nextChange({ userId: alice });
 		const diagramChange = nextChange({ id: doomed.id });
 
-		expect(deleteDiagram(doomed.id, alice)?.id).toBe(doomed.id);
-		expect(getDiagram(doomed.id, alice, 'view')).toBeUndefined();
+		expect(deleteArtifact(doomed.id, alice)?.id).toBe(doomed.id);
+		expect(getArtifact(doomed.id, alice, 'view')).toBeUndefined();
 		expect(revisionsOf(doomed.id)).toEqual([]);
 		await expect(ownerChange).resolves.toMatchObject({ id: doomed.id });
 		await expect(diagramChange).resolves.toMatchObject({ id: doomed.id });
@@ -323,8 +325,8 @@ describe('deleteDiagram', () => {
 	it("refuses to delete another user's diagram, which survives intact", async () => {
 		const kept = await create(alice, 'kept', 'Kept');
 
-		expect(deleteDiagram(kept.id, bob)).toBeUndefined();
-		expect(getSnapshot(getDiagram(kept.id, alice, 'view'))?.title).toBe('Kept');
+		expect(deleteArtifact(kept.id, bob)).toBeUndefined();
+		expect(getSnapshot(getArtifact(kept.id, alice, 'view'))?.title).toBe('Kept');
 		expect(revisionsOf(kept.id)).toHaveLength(1);
 	});
 
@@ -332,7 +334,7 @@ describe('deleteDiagram', () => {
 		const doomed = await create(alice, 'deleted-mid-edit', 'V1');
 
 		const edit = commitRevision(doomed, alice, 1, 'edit', scene('V2'));
-		deleteDiagram(doomed.id, alice);
+		deleteArtifact(doomed.id, alice);
 
 		await expect(edit).resolves.toMatchObject({ status: 'error', code: 'NOT_FOUND' });
 		expect(revisionsOf(doomed.id)).toEqual([]);
@@ -376,7 +378,7 @@ describe('watchChanges', () => {
 		const watch = watchChanges(
 			{ id: watched.id },
 			new AbortController().signal,
-			() => getSnapshot(getDiagram(watched.id, alice, 'view'))?.title
+			() => getSnapshot(getArtifact(watched.id, alice, 'view'))?.title
 		);
 
 		await expect(watch.next()).resolves.toEqual({ value: 'L1', done: false });

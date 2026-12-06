@@ -2,7 +2,8 @@
 	import { page } from '$app/state';
 	import { shareDiagram, unshareDiagram } from '#lib/diagram.remote.js';
 	import { reportFailure } from '#lib/report-failure.js';
-	import type { EditableDiagram, Person } from '#lib/diagram/schema.js';
+	import type { Person } from '#lib/artifact/schema.js';
+	import type { EditableDiagram } from '#lib/diagram/schema.js';
 	import UserMultiple from '~icons/carbon/user-multiple';
 	import AuthField from '#lib/components/auth/AuthField.svelte';
 	import Button from '#lib/components/common/Button.svelte';

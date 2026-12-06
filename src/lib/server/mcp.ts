@@ -1,26 +1,23 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import {
-	diagramIdSchema,
-	idSchema,
-	opSchema,
-	sceneSchema,
-	type Revision
-} from '#lib/diagram/schema.js';
+import { artifactIdSchema } from '#lib/artifact/schema.js';
+import { idSchema, opSchema, sceneSchema, type Revision } from '#lib/diagram/schema.js';
 import { applyOps, validateScene, type DiagramIssue } from './diagram/ops.ts';
 import { renderSvg } from './diagram/export.ts';
 import { toOutline } from './diagram/outline.ts';
 import {
+	deleteArtifact,
+	getArtifact,
+	sharedBy,
+	type ArtifactRecord,
+	type CommitResult
+} from './artifact/access.ts';
+import {
 	commitRevision,
 	createDiagram,
-	deleteDiagram,
-	getDiagram,
 	getRevision,
 	getSnapshot,
-	listDiagrams,
-	sharedBy,
-	type CommitResult,
-	type DiagramRecord
+	listDiagrams
 } from './diagram/store.ts';
 
 const instructions = `Squim is a live diagram canvas. Every saved revision appears instantly, animated, in the user's browser.
@@ -37,7 +34,7 @@ const text = (value: string) => ({ content: [{ type: 'text' as const, text: valu
 const failure = (value: string) => ({ ...text(value), isError: true });
 const notFound = (id: string) => failure(`NOT_FOUND: No diagram with id "${id}"`);
 
-const idParamSchema = diagramIdSchema.describe(
+const idParamSchema = artifactIdSchema.describe(
 	'Diagram id from diagram_find, an outline or the canvas URL, e.g. "k3x9m2p7q1ab"'
 );
 const revisionSchema = z.number().int().positive();
@@ -50,11 +47,11 @@ const formatIssues = (issues: DiagramIssue[]) =>
 
 export function createMcpServer({ origin, userId }: { origin: string; userId: string }): McpServer {
 	const server = new McpServer({ name: 'squim', version: '0.0.1' }, { instructions });
-	const canvasUrl = (target: DiagramRecord) => `${origin}/${target.id}`;
-	const outline = (target: DiagramRecord, revision: Revision) =>
+	const canvasUrl = (target: ArtifactRecord) => `${origin}/${target.id}`;
+	const outline = (target: ArtifactRecord, revision: Revision) =>
 		toOutline(target, revision, sharedBy(target.id, userId));
 
-	const report = (result: CommitResult) => {
+	const report = (result: CommitResult<Revision>) => {
 		if (result.status === 'error') return failure(`${result.code}: ${result.message}`);
 
 		const headline = {
@@ -64,7 +61,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 		}[result.status];
 
 		return text(
-			`${headline} Live canvas: ${canvasUrl(result.diagram)}\n\n${outline(result.diagram, result.revision)}`
+			`${headline} Live canvas: ${canvasUrl(result.artifact)}\n\n${outline(result.artifact, result.revision)}`
 		);
 	};
 
@@ -88,7 +85,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 
 			return text(
 				found
-					.map(({ diagram, latest, ownerName }) => {
+					.map(({ artifact: diagram, latest, ownerName }) => {
 						const owner = diagram.ownerId === userId ? '' : `, shared by ${ownerName}`;
 						return `${diagram.id} (key ${diagram.key}${owner}): "${latest.scene.title}" · revision ${latest.n} · ${latest.scene.nodes.length} nodes, ${latest.scene.edges.length} edges · ${canvasUrl(diagram)}`;
 					})
@@ -132,7 +129,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		({ id, revision }) => {
-			const diagram = getDiagram(id, userId, 'history');
+			const diagram = getArtifact(id, userId, 'history', 'diagram');
 			if (!diagram) return notFound(id);
 
 			const target = getRevision(diagram, revision);
@@ -162,7 +159,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		async ({ id, baseRevision, message, ops }) => {
-			const diagram = getDiagram(id, userId, 'edit');
+			const diagram = getArtifact(id, userId, 'edit', 'diagram');
 			if (!diagram) return notFound(id);
 
 			const latest = getRevision(diagram)!;
@@ -192,7 +189,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			}
 		},
 		({ id, revision }) => {
-			const snapshot = getSnapshot(getDiagram(id, userId, 'history'), revision);
+			const snapshot = getSnapshot(getArtifact(id, userId, 'history', 'diagram'), revision);
 			if (!snapshot)
 				return failure(`NOT_FOUND: No diagram "${id}" at revision ${revision ?? 'latest'}`);
 
@@ -211,7 +208,7 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 			inputSchema: { id: idParamSchema }
 		},
 		({ id }) => {
-			const deleted = deleteDiagram(id, userId);
+			const deleted = deleteArtifact(id, userId);
 			if (!deleted) return notFound(id);
 
 			return text(`Deleted diagram ${deleted.id} (key ${deleted.key}) and all its revisions.`);

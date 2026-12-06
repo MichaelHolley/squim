@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import { exportDiagrams } from './export.ts';
-import { addEditor, commitRevision, createDiagram } from './store.ts';
+import { addEditor } from '#lib/server/artifact/access.js';
+import { commitRevision, createDiagram } from './store.ts';
 
 const scene = (label: string) => sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label }] });
 
 async function create(owner: string, key: string, label: string) {
 	const result = await createDiagram(owner, key, 'init', scene(label));
 	if (result.status === 'error') throw new Error(result.message);
-	return result.diagram;
+	return result.artifact;
 }
 
 describe('exportDiagrams', () => {

@@ -1,20 +1,18 @@
 import { error, invalid } from '@sveltejs/kit';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { z } from 'zod';
-import { diagramIdSchema } from '#lib/diagram/schema.js';
+import { artifactIdSchema } from '#lib/artifact/schema.js';
 import { getUser, requireUser } from '#lib/server/guard.js';
 import {
 	addEditor,
-	deleteDiagram,
+	deleteArtifact,
 	removeEditor,
-	listSummaries,
 	setVisibility,
-	viewDiagram,
-	viewRevision,
 	watchChanges
-} from '#lib/server/diagram/store.js';
+} from '#lib/server/artifact/access.js';
+import { diagramSummaries, viewDiagram, viewRevision } from '#lib/server/diagram/store.js';
 
-export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
+export const watchDiagram = query.live(artifactIdSchema, async function* (id) {
 	const userId = getUser()?.id;
 	const { signal } = getRequestEvent().request;
 
@@ -22,7 +20,7 @@ export const watchDiagram = query.live(diagramIdSchema, async function* (id) {
 });
 
 export const getRevision = query(
-	z.object({ id: diagramIdSchema, n: z.number().int().positive() }),
+	z.object({ id: artifactIdSchema, n: z.number().int().positive() }),
 	({ id, n }) => viewRevision(id, requireUser().id, n) ?? error(404, 'Revision not found')
 );
 
@@ -30,22 +28,22 @@ export const watchDiagrams = query.live(async function* () {
 	const user = requireUser();
 	const { signal } = getRequestEvent().request;
 
-	yield* watchChanges({ userId: user.id }, signal, () => listSummaries(user.id));
+	yield* watchChanges({ userId: user.id }, signal, () => diagramSummaries(user.id));
 });
 
-export const removeDiagram = command(diagramIdSchema, (id) => {
-	if (!deleteDiagram(id, requireUser().id)) error(404, 'Diagram not found');
+export const removeDiagram = command(artifactIdSchema, (id) => {
+	if (!deleteArtifact(id, requireUser().id)) error(404, 'Diagram not found');
 });
 
 export const changeVisibility = command(
-	z.object({ id: diagramIdSchema, public: z.boolean() }),
+	z.object({ id: artifactIdSchema, public: z.boolean() }),
 	({ id, public: isPublic }) => {
 		if (!setVisibility(id, requireUser().id, isPublic)) error(404, 'Diagram not found');
 	}
 );
 
 export const shareDiagram = form(
-	z.object({ id: diagramIdSchema, email: z.email('Enter a valid email address') }),
+	z.object({ id: artifactIdSchema, email: z.email('Enter a valid email address') }),
 	({ id, email }, issue) => {
 		const result = addEditor(id, requireUser().id, email);
 		if (result === 'NOT_FOUND') error(404, 'Diagram not found');
@@ -54,7 +52,7 @@ export const shareDiagram = form(
 );
 
 export const unshareDiagram = command(
-	z.object({ id: diagramIdSchema, userId: z.string().min(1) }),
+	z.object({ id: artifactIdSchema, userId: z.string().min(1) }),
 	({ id, userId }) => {
 		if (!removeEditor(id, requireUser().id, userId)) error(404, 'Diagram not found');
 	}

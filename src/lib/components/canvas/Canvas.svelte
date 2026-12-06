@@ -38,7 +38,7 @@
 	let svg = $state<SVGSVGElement>();
 
 	const svgHref = $derived(
-		resolve('/(app)/[id=diagramId].svg', { id: diagram.id }) +
+		resolve('/(app)/[id=artifactId].svg', { id: diagram.id }) +
 			(diagram.canEdit ? `?revision=${diagram.n}` : '')
 	);
 

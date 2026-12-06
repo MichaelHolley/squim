@@ -2,7 +2,8 @@ import type { User } from 'better-auth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { createTestUser } from '#lib/server/db/test-users.js';
-import { createDiagram, setVisibility } from '#lib/server/diagram/store.js';
+import { setVisibility } from '#lib/server/artifact/access.js';
+import { createDiagram } from '#lib/server/diagram/store.js';
 import { load } from './+layout.server.ts';
 
 let alice: string;
@@ -13,7 +14,7 @@ async function create(key: string) {
 	const scene = sceneSchema.parse({ title: key, nodes: [{ id: 'a', label: 'A' }] });
 	const result = await createDiagram(alice, key, 'init', scene);
 	if (result.status === 'error') throw new Error(result.message);
-	return result.diagram.id;
+	return result.artifact.id;
 }
 
 beforeAll(async () => {
