@@ -28,7 +28,7 @@
 	<div class="mx-auto max-w-3xl px-6 py-10">
 		<Button variant="outline" href={resolve('/(app)')}>
 			<ArrowLeft aria-hidden="true" class="size-4" />
-			All diagrams
+			All artifacts
 		</Button>
 		<h1 class="mt-6 text-2xl font-semibold tracking-tight text-ink">Settings</h1>
 		<p class="mt-1 text-sm text-ink-muted">
@@ -38,8 +38,8 @@
 		<section id="agents" class="mt-10 scroll-mt-10">
 			<h2 class={sectionTitle}>Connected agents</h2>
 			<p class={sectionLead}>
-				Agents you allowed to draw on your diagrams through MCP. Disconnecting one cuts it off
-				immediately; it has to ask you again to reconnect.
+				Agents you allowed to work on your diagrams and documents through MCP. Disconnecting one
+				cuts it off immediately; it has to ask you again to reconnect.
 			</p>
 
 			<Collapsible summary="How to connect an agent" open={connections.length === 0} class="mt-6">
@@ -61,9 +61,9 @@
 						it shows up on this page.
 					</li>
 					<li>
-						Ask the agent for a diagram, e.g. <em>“Draw our checkout architecture with squim”</em>,
-						and watch it appear under
-						<a class="text-accent underline" href={resolve('/(app)')}>All diagrams</a>.
+						Ask the agent for a diagram or a document, e.g.
+						<em>“Draw our checkout architecture with squim”</em>, and watch it appear under
+						<a class="text-accent underline" href={resolve('/(app)')}>All artifacts</a>.
 					</li>
 				</ol>
 			</Collapsible>
@@ -100,23 +100,23 @@
 		<section class="mt-12">
 			<h2 class={sectionTitle}>Your data</h2>
 			<p class={sectionLead}>
-				A zip with the latest revision of every diagram you own or edit, each as an SVG and as JSON
-				with its scene and layout.
+				A zip with the latest revision of every diagram and document you own or edit: each diagram
+				as an SVG and as JSON with its scene and layout, each document as a markdown file.
 			</p>
 			<Button variant="outline" href={resolve('/(app)/settings/export')} download class="mt-4">
 				<Download aria-hidden="true" class="size-4" />
-				Download all diagrams
+				Download all diagrams and documents
 			</Button>
 		</section>
 
 		<section class="mt-12 rounded-sm bg-surface p-5 shadow-[0_0_0_1px_var(--color-danger-line)]">
 			<h2 class="text-lg font-semibold tracking-tight text-danger-strong">Delete account</h2>
 			<p class={sectionLead}>
-				Deletes your account, every diagram you own alone with all its revisions, and disconnects
-				all agents. Public links to those diagrams stop working. A diagram you shared passes, with
-				its revisions and link, to the editor added first, and you lose access to diagrams others
-				shared with you. This cannot be undone, so download your diagrams first if you want to keep
-				them.
+				Deletes your account, every diagram and document you own alone with all its revisions, and
+				disconnects all agents. Public links to those stop working. One you shared passes, with its
+				revisions and link, to the editor added first, and you lose access to those others shared
+				with you. This cannot be undone, so download your diagrams and documents first if you want
+				to keep them.
 			</p>
 			<form {...deleteAccount} class="mt-4 grid max-w-sm gap-4">
 				<AuthField

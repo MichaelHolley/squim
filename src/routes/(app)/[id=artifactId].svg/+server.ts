@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
+import { getArtifact } from '#lib/server/artifact/access.js';
 import { renderSvg } from '#lib/server/diagram/export.js';
-import { getDiagram, getSnapshot } from '#lib/server/diagram/store.js';
+import { getSnapshot } from '#lib/server/diagram/store.js';
 
 const revisionSchema = z.coerce.number().int().positive().optional();
 
@@ -11,7 +12,7 @@ export const GET: RequestHandler = ({ params, url, locals: { user } }) => {
 	if (!revision.success) error(400, 'revision must be a positive integer');
 
 	const access = revision.data === undefined ? 'view' : 'history';
-	const diagram = getSnapshot(getDiagram(params.id, user?.id, access), revision.data);
+	const diagram = getSnapshot(getArtifact(params.id, user?.id, access, 'diagram'), revision.data);
 	if (!diagram) {
 		if (!user) error(401, 'Sign in to see this diagram');
 		error(404, 'Diagram or revision not found');

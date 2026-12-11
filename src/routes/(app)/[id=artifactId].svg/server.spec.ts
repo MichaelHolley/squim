@@ -2,7 +2,8 @@ import type { User } from 'better-auth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { createTestUser } from '#lib/server/db/test-users.js';
-import { commitRevision, createDiagram, setVisibility } from '#lib/server/diagram/store.js';
+import { setVisibility } from '#lib/server/artifact/access.js';
+import { commitRevision, createDiagram } from '#lib/server/diagram/store.js';
 import { GET } from './+server.ts';
 
 const scene = (label: string) => sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label }] });
@@ -15,8 +16,8 @@ let hiddenId: string;
 async function create(key: string) {
 	const result = await createDiagram(alice, key, 'init', scene('V1'));
 	if (result.status === 'error') throw new Error(result.message);
-	await commitRevision(result.diagram, alice, 1, 'edit', scene('V2'));
-	return result.diagram.id;
+	await commitRevision(result.artifact, alice, 1, 'edit', scene('V2'));
+	return result.artifact.id;
 }
 
 beforeAll(async () => {
