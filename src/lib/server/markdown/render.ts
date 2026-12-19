@@ -62,25 +62,11 @@ export function titleOf(body: string, key: string): string {
 	return titleIn(md.parse(body, {})) || key;
 }
 
-/** An upper bound on the HTML that link and image attributes add: a reference link repeats its URL and title at every use, escaping grows each up to sixfold, and an image without alt text shows its URL twice. */
-function linkHtmlBound(tokens: Token[]): number {
-	let chars = 0;
-	for (const block of tokens) {
-		for (const token of block.children ?? []) {
-			if (token.type !== 'link_open' && token.type !== 'image') continue;
-			const uses = token.type === 'image' ? 2 : 1;
-			for (const [, value] of token.attrs ?? []) chars += String(value).length * 6 * uses;
-		}
-	}
-	return chars;
-}
-
-/** Whether `body` renders to at most `limit` characters of HTML. Rendering thousands of uses of a long escaped URL is itself the cost to avoid, so it renders only once its links and tables are known to fit. */
+/** Whether `body` renders to at most `limit` characters of HTML. A table past the cell limit is left as text, which would pass the length check, so it counts as too large. */
 export function rendersWithin(body: string, limit: number): boolean {
 	const env: MarkdownEnv = {};
 	const tokens = md.parse(body, env);
-	if (env.tablesCut || linkHtmlBound(tokens) > limit) return false;
-	return md.renderer.render(tokens, md.options, env).length <= limit;
+	return !env.tablesCut && md.renderer.render(tokens, md.options, env).length <= limit;
 }
 
 export function renderMarkdown(body: string): string {
