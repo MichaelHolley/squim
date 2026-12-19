@@ -10,7 +10,7 @@ export type MarkdownIssue = {
 
 export const markdownHtmlLimit = 2_000_000;
 
-/** Reference links repeat their URL at every use and tables fill out short rows, so a body within its limit can still render to hundreds of megabytes on every view. */
+/** Reference links repeat their URL at every use and tables fill out short rows, so a body within its limit can still render to megabytes on every view. */
 export function documentIssues(body: string): MarkdownIssue[] {
 	if (body.length > markdownBodyLimit) {
 		return [
