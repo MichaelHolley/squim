@@ -320,7 +320,7 @@ describe('markdown MCP tools', () => {
 	});
 
 	it('saves nothing when a short document would render to an enormous page', async () => {
-		const content = '[x]'.repeat(2_000) + '\n\n[x]: /' + 'a'.repeat(5_000);
+		const content = 'a|'.repeat(100) + '\n' + ':-:|'.repeat(100) + '\n' + 'x\n'.repeat(700);
 		const created = await call('markdown_create', { key: 'md-amplified', message: 'x', content });
 		const found = await call('artifact_find', { query: 'md-amplified' });
 
