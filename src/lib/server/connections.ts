@@ -1,4 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { db } from '#lib/server/db/index.js';
 import { oauthClient, oauthConsent, oauthRefreshToken } from '#lib/server/db/schema.js';
 
@@ -8,6 +9,12 @@ export type Connection = {
 	scopes: string[];
 	connectedAt: Date;
 };
+
+/** better-auth stringifies arrays for SQLite before the JSON column does, so a stored list reads back as a JSON string. */
+const storedScopesSchema = z
+	.string()
+	.transform((value) => JSON.parse(value))
+	.pipe(z.array(z.string()));
 
 /** Access tokens are self-contained JWTs, so requiring a live consent is what makes revoking take effect immediately. */
 export function hasConsent(userId: string, clientId: string): boolean {
@@ -36,7 +43,7 @@ export function listConnections(userId: string): Connection[] {
 		.map((row) => ({
 			...row,
 			name: row.name ?? row.clientId,
-			scopes: Array.isArray(row.scopes) ? (row.scopes as string[]) : []
+			scopes: storedScopesSchema.parse(row.scopes)
 		}));
 }
 
