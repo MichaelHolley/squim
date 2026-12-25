@@ -42,9 +42,7 @@
 	<title>{diagram.title} · squim</title>
 </svelte:head>
 
-<main
-	class="relative h-dvh w-full overflow-hidden bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px]"
->
+<main class="relative h-dvh w-full overflow-hidden">
 	<div class="pointer-events-none absolute top-5 left-6 z-10 flex items-center gap-3">
 		{#if !presenting && page.data.user}
 			<Button variant="outline" href={resolve('/(app)')} class="pointer-events-auto">

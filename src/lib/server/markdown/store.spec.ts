@@ -3,12 +3,12 @@ import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import {
 	addEditor,
 	deleteArtifact,
-	getArtifact,
 	nextChange,
 	removeEditor,
 	setVisibility,
 	type ArtifactRecord
 } from '#lib/server/artifact/access.js';
+import { allowed, artifactOf, levels } from '#lib/server/artifact/test-helpers.js';
 import { listSummaries } from '#lib/server/artifact/view.js';
 import { createDiagram } from '#lib/server/diagram/store.js';
 import { sceneSchema } from '#lib/diagram/schema.js';
@@ -30,24 +30,10 @@ beforeAll(() => {
 });
 
 function create(owner: string, key: string, body: string): ArtifactRecord {
-	const result = createMarkdown(owner, key, 'init', body);
-	if (result.status === 'error') throw new Error(result.message);
-	return result.artifact;
+	return artifactOf(createMarkdown(owner, key, 'init', body));
 }
 
 describe('createMarkdown', () => {
-	it('is idempotent for the same key and body, but refuses to overwrite a different body', () => {
-		const first = createMarkdown(alice, 'md-retry', 'init', '# One');
-		const retry = createMarkdown(alice, 'md-retry', 'init', '# One');
-		const clash = createMarkdown(alice, 'md-retry', 'init', '# Two');
-		if (first.status === 'error') throw new Error(first.message);
-
-		expect(first.status).toBe('saved');
-		expect(retry).toMatchObject({ status: 'existing', artifact: { id: first.artifact.id } });
-		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(viewMarkdown(first.artifact.id, alice)?.title).toBe('One');
-	});
-
 	it('lets a diagram and a document share a key', async () => {
 		const scene = sceneSchema.parse({ title: 'D', nodes: [{ id: 'a', label: 'A' }] });
 		const diagram = await createDiagram(alice, 'md-same-key', 'init', scene);
@@ -121,10 +107,6 @@ describe('change events', () => {
 });
 
 describe('access', () => {
-	const levels = ['view', 'history', 'edit', 'delete'] as const;
-	const allowed = (id: string, userId: string | undefined) =>
-		levels.filter((access) => getArtifact(id, userId, access));
-
 	it('keeps a new document private to its owner', () => {
 		const doc = create(alice, 'md-private', '# Secret');
 

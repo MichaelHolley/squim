@@ -154,7 +154,6 @@ export const opSchema = z.discriminatedUnion('op', [
 ]);
 
 export type Tone = z.infer<typeof toneSchema>;
-export type Shape = z.infer<typeof shapeSchema>;
 export type DiagramNode = z.infer<typeof nodeSchema>;
 export type DiagramGroup = z.infer<typeof groupSchema>;
 export type DiagramEdge = z.infer<typeof edgeSchema>;
@@ -205,5 +204,3 @@ export type DiagramSummary = DiagramRevision & { sharedBy: string | null };
 export type DiagramView = { public: boolean } & (
 	(DiagramRevision & Editing) | (DiagramSnapshot & { canEdit: false })
 );
-
-export type EditableDiagram = Extract<DiagramView, { canEdit: true }>;

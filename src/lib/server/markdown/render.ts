@@ -69,10 +69,6 @@ export function rendersWithin(body: string, limit: number): boolean {
 	return !env.tablesCut && md.renderer.render(tokens, md.options, env).length <= limit;
 }
 
-export function renderMarkdown(body: string): string {
-	return md.render(body);
-}
-
 /** Renders links as their text, since the overview card around a preview is itself a link and a link inside a link breaks the page's markup. */
 export function renderPreview(body: string): string {
 	return md.render(body, { preview: true });

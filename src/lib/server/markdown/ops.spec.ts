@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { markdownBodyLimit } from '#lib/markdown/schema.js';
 import { applyMarkdownOps, markdownHtmlLimit } from './ops.ts';
-import { renderMarkdown } from './render.ts';
+import { renderDocument } from './render.ts';
 
 describe('applyMarkdownOps', () => {
 	it('applies replaces and writes in order, taking the replacement literally', () => {
@@ -54,7 +54,7 @@ describe('applyMarkdownOps', () => {
 			const content = '[x]'.repeat(16_000) + '\n\n[x]: /' + url;
 
 			expect(applyMarkdownOps('x', [{ op: 'write', content }]).errors).toEqual([]);
-			expect(renderMarkdown(content).length).toBeLessThan(markdownHtmlLimit);
+			expect(renderDocument(content, 'key').html.length).toBeLessThan(markdownHtmlLimit);
 		}
 	});
 });

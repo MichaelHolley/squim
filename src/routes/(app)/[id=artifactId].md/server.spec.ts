@@ -2,6 +2,7 @@ import type { User } from 'better-auth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import { addEditor, setVisibility } from '#lib/server/artifact/access.js';
+import { artifactOf } from '#lib/server/artifact/test-helpers.js';
 import { commitMarkdown, createMarkdown } from '#lib/server/markdown/store.js';
 import { GET } from './+server.ts';
 
@@ -12,10 +13,9 @@ let shownId: string;
 let hiddenId: string;
 
 function create(key: string) {
-	const result = createMarkdown(alice, key, 'init', '# V1');
-	if (result.status === 'error') throw new Error(result.message);
-	commitMarkdown(result.artifact, alice, 1, 'edit', '# V2');
-	return result.artifact.id;
+	const created = artifactOf(createMarkdown(alice, key, 'init', '# V1'));
+	commitMarkdown(created, alice, 1, 'edit', '# V2');
+	return created.id;
 }
 
 beforeAll(() => {

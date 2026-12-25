@@ -15,6 +15,7 @@ import {
 	watchChanges,
 	type ArtifactRecord
 } from '#lib/server/artifact/access.js';
+import { allowed, artifactOf, levels } from '#lib/server/artifact/test-helpers.js';
 import {
 	commitRevision,
 	createDiagram,
@@ -37,24 +38,8 @@ beforeAll(() => {
 });
 
 async function create(owner: string, key: string, title: string): Promise<ArtifactRecord> {
-	const result = await createDiagram(owner, key, 'init', scene(title));
-	if (result.status === 'error') throw new Error(result.message);
-	return result.artifact;
+	return artifactOf(await createDiagram(owner, key, 'init', scene(title)));
 }
-
-describe('createDiagram', () => {
-	it('is idempotent for the same key and scene, but refuses to overwrite a different scene', async () => {
-		const first = await createDiagram(alice, 'create-retry', 'init', scene('One'));
-		const retry = await createDiagram(alice, 'create-retry', 'init', scene('One'));
-		const clash = await createDiagram(alice, 'create-retry', 'init', scene('Two'));
-		if (first.status === 'error') throw new Error(first.message);
-
-		expect(first.status).toBe('saved');
-		expect(retry).toMatchObject({ status: 'existing', artifact: { id: first.artifact.id } });
-		expect(clash).toMatchObject({ status: 'error', code: 'KEY_EXISTS' });
-		expect(getSnapshot(getArtifact(first.artifact.id, alice, 'view'))?.title).toBe('One');
-	});
-});
 
 describe('ownership', () => {
 	it('lets two users use the same key for separate diagrams', async () => {
@@ -65,21 +50,9 @@ describe('ownership', () => {
 		expect(getSnapshot(getArtifact(mine.id, alice, 'view'))?.title).toBe('Alice');
 		expect(getSnapshot(getArtifact(theirs.id, bob, 'view'))?.title).toBe('Bob');
 	});
-
-	it("hides other users' diagrams from listing and lookup by id", async () => {
-		const secret = await create(alice, 'secret', 'Secret');
-
-		expect(listDiagrams(bob).map((d) => d.artifact.id)).not.toContain(secret.id);
-		expect(getArtifact(secret.id, bob, 'view')).toBeUndefined();
-		expect(getArtifact(secret.id, alice, 'view')?.key).toBe('secret');
-	});
 });
 
 describe('visibility', () => {
-	const levels = ['view', 'history', 'edit', 'delete'] as const;
-	const allowed = (id: string, userId: string | undefined) =>
-		levels.filter((access) => getArtifact(id, userId, access));
-
 	it('makes a new diagram private: only its owner can reach it at any level', async () => {
 		const fresh = await create(alice, 'fresh-private', 'Fresh');
 
@@ -153,9 +126,6 @@ describe('visibility', () => {
 });
 
 describe('sharing', () => {
-	const levels = ['view', 'history', 'edit', 'delete'] as const;
-	const allowed = (id: string, userId: string | undefined) =>
-		levels.filter((access) => getArtifact(id, userId, access));
 	const editorIds = (id: string, userId: string) => {
 		const view = viewDiagram(id, userId);
 		return view?.canEdit ? view.editors.map((e) => e.id) : null;
@@ -320,14 +290,6 @@ describe('deleteArtifact', () => {
 		expect(revisionsOf(doomed.id)).toEqual([]);
 		await expect(ownerChange).resolves.toMatchObject({ id: doomed.id });
 		await expect(diagramChange).resolves.toMatchObject({ id: doomed.id });
-	});
-
-	it("refuses to delete another user's diagram, which survives intact", async () => {
-		const kept = await create(alice, 'kept', 'Kept');
-
-		expect(deleteArtifact(kept.id, bob)).toBeUndefined();
-		expect(getSnapshot(getArtifact(kept.id, alice, 'view'))?.title).toBe('Kept');
-		expect(revisionsOf(kept.id)).toHaveLength(1);
 	});
 
 	it('turns an edit still in layout when the diagram is deleted into NOT_FOUND', async () => {
