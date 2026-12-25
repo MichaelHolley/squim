@@ -125,7 +125,7 @@
 	};
 
 	const itemClass =
-		'flex w-full items-center gap-2.5 rounded px-3 py-1.5 text-left text-sm font-medium text-ink-soft outline-none select-none focus:bg-accent-wash focus:text-accent-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
+		'flex w-full items-center gap-2.5 rounded px-3 py-1.5 text-left text-sm font-medium text-ink-soft select-none focus:bg-accent-wash focus:text-accent-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 </script>
 
 <div class="contents" {@attach menuBehavior}>

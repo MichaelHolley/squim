@@ -12,7 +12,9 @@ declare global {
 		}
 
 		// interface Error {}
-		// interface PageData {}
+		interface PageData {
+			user: Pick<User, 'id' | 'name' | 'email'> | null;
+		}
 		// interface PageState {}
 		// interface Platform {}
 	}
