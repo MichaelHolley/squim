@@ -20,12 +20,6 @@ Diagram data flow: MCP tool call (`src/routes/mcp/+server.ts` → `#lib/server/m
 - MCP tools that only read set `annotations: { readOnlyHint: true }`, so clients can auto-approve them and still ask before a write or a delete.
 - `#lib` imports use the `.js` extension (`#lib/diagram/schema.js`).
 
-## Project Configuration
-
-- SvelteKit using runes, remote-functions
-- TypeScript
-- Tailwindcss
-
 ## Validation
 
 Use `zod` for all runtime validation (remote function inputs, form data, env, external API responses).
@@ -41,6 +35,7 @@ Use conventional commit messages like 'feat:', 'fix:', 'chore:', ...
 
 Use `package.json` scripts over `pnpx` and `npx` commands.
 Validate your changes with `pnpm run check`.
+For Svelte work, look up docs with the Svelte MCP server and run its `svelte-autofixer` on every Svelte file you change.
 
 ## Testing
 
@@ -56,29 +51,3 @@ Run `pnpm run test`.
 - Never add a comment just because a function is public or exported.
 - When a comment truly is warranted, prefer explaining _why_ over _what_, use JSDoc syntax, and keep it short and concise.
 - `README.md` is the product's landing page: what squim is, why it's different, how to get started. When a change alters any of these (a new tool, capability or setup step), update the README in the same change so it describes the current product. Keep it a timeless description of what squim does today, not a log of changes.
-
----
-
-You are able to use the Svelte MCP server, where you have access to comprehensive Svelte 5 and SvelteKit documentation. Here's how to use the available tools effectively:
-
-## Available Svelte MCP Tools:
-
-### 1. list-sections
-
-Use this FIRST to discover all available documentation sections. Returns a structured list with titles, use_cases, and paths.
-When asked about Svelte or SvelteKit topics, ALWAYS use this tool at the start of the chat to find relevant sections.
-
-### 2. get-documentation
-
-Retrieves full documentation content for specific sections. Accepts single or multiple sections.
-After calling the list-sections tool, you MUST analyze the returned documentation sections (especially the use_cases field) and then use the get-documentation tool to fetch ALL documentation sections that are relevant for the user's task.
-
-### 3. svelte-autofixer
-
-Analyzes Svelte code and returns issues and suggestions.
-You MUST use this tool whenever writing Svelte code before sending it to the user. Keep calling it until no issues or suggestions are returned.
-
-### 4. playground-link
-
-Generates a Svelte Playground link with the provided code.
-After completing the code, ask the user if they want a playground link. Only call this tool after user confirmation and NEVER if code was written to files in their project.

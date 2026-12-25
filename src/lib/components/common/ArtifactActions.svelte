@@ -147,7 +147,7 @@
 		id={menuId}
 		bind:this={menu}
 		popover="auto"
-		class="menu min-w-44 rounded-lg bg-surface p-1 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
+		class="menu popover-below min-w-44 rounded-lg bg-surface p-1 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
 	>
 		<div {...{ focusgroup: 'menu nomemory' }} aria-labelledby={triggerId}>
 			<button type="button" class={itemClass} onclick={toggleVisibility}>
@@ -175,26 +175,6 @@
 </div>
 
 <style>
-	@supports (position-area: block-end) {
-		.menu {
-			inset: auto;
-			margin: 0.375rem 0 0;
-			position-area: block-end span-inline-start;
-			position-try-fallbacks:
-				flip-block,
-				flip-inline,
-				flip-block flip-inline;
-		}
-	}
-
-	/* The trigger sits fixed in the top-right corner, so a static spot below it stands in for anchoring. */
-	@supports not (position-area: block-end) {
-		.menu {
-			inset: 4rem 1.25rem auto auto;
-			margin: 0;
-		}
-	}
-
 	@media (prefers-reduced-motion: no-preference) {
 		.menu {
 			opacity: 0;

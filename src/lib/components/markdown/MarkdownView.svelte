@@ -33,9 +33,7 @@
 	<title>{doc.title} · squim</title>
 </svelte:head>
 
-<main
-	class="min-h-dvh bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px] pb-32"
->
+<main class="pb-32">
 	<header class="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
 		<div class="flex min-w-0 items-center gap-3">
 			{#if page.data.user}

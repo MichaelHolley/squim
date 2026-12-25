@@ -6,13 +6,12 @@ import { commitRevision, createDiagram } from '#lib/server/diagram/store.js';
 import { createMarkdown } from '#lib/server/markdown/store.js';
 import { addEditor } from './access.ts';
 import { exportArtifacts } from './export.ts';
+import { artifactOf } from './test-helpers.ts';
 
 const scene = (label: string) => sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label }] });
 
 async function create(owner: string, key: string, label: string) {
-	const result = await createDiagram(owner, key, 'init', scene(label));
-	if (result.status === 'error') throw new Error(result.message);
-	return result.artifact;
+	return artifactOf(await createDiagram(owner, key, 'init', scene(label)));
 }
 
 describe('exportArtifacts', () => {

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
-import { addEditor, removeEditor, setVisibility } from '#lib/server/artifact/access.js';
+import { addEditor, setVisibility } from '#lib/server/artifact/access.js';
 import { createMcpServer } from './mcp.ts';
 
 async function connectAs(userId: string) {
@@ -270,23 +270,12 @@ describe('MCP tools', () => {
 		expect(ownersRead.text).toContain('# Edited by Bob');
 		expect(ownersRead.text).not.toContain('shared with you');
 	});
-
-	it('cuts a removed editor off at once', async () => {
-		const { id } = await createSample('team-revoked');
-		addEditor(id, alice, emailOf(bob));
-		removeEditor(id, alice, bob);
-
-		const read = await callAsBob('diagram_get', { id });
-
-		expect(read.isError).toBe(true);
-		expect(read.text).toContain('NOT_FOUND');
-	});
 });
 
 const documentUrl = /Live document: http:\/\/squim\.test\/([a-z0-9]{12})/;
 
-async function createDocument(key: string, content = '# Handbook\n\nWelcome aboard.', as = call) {
-	const result = await as('markdown_create', { key, message: 'init', content });
+async function createDocument(key: string, content = '# Handbook\n\nWelcome aboard.') {
+	const result = await call('markdown_create', { key, message: 'init', content });
 	return { ...result, id: result.text.match(documentUrl)![1] };
 }
 

@@ -29,9 +29,7 @@
 
 <svelte:head><title>Artifacts · squim</title></svelte:head>
 
-<main
-	class="min-h-dvh bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px]"
->
+<main>
 	<div class="mx-auto max-w-6xl px-6 py-10">
 		<header class="mb-8 flex flex-wrap items-end justify-between gap-4">
 			<div>
