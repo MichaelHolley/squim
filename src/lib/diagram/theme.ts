@@ -63,9 +63,7 @@ type PaintProperty = 'fill' | 'stroke' | 'flood-color';
 
 /** Light attributes serve renderers without `light-dark()`; the style follows the page's `color-scheme`, so a standalone SVG stays light. */
 export function paint(colors: Partial<Record<PaintProperty, Color>>) {
-	const entries = Object.entries(colors).filter((entry): entry is [PaintProperty, Color] =>
-		Boolean(entry[1])
-	);
+	const entries = Object.entries(colors);
 
 	return {
 		...Object.fromEntries(entries.map(([property, { light }]) => [property, light])),

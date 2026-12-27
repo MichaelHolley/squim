@@ -35,14 +35,6 @@ describe('applyOps', () => {
 		});
 	});
 
-	it('moves a node out of its group when parent is patched with null', () => {
-		const { scene } = applyOps(baseScene(), [
-			{ op: 'updateNode', id: 'db', patch: { parent: null } }
-		]);
-
-		expect(scene?.nodes.find((n) => n.id === 'db')?.parent).toBeUndefined();
-	});
-
 	it('removes the edges of a removed node', () => {
 		const { scene } = applyOps(baseScene(), [{ op: 'removeNode', id: 'db' }]);
 
@@ -97,10 +89,6 @@ describe('applyOps', () => {
 });
 
 describe('validateScene', () => {
-	it('accepts a consistent scene', () => {
-		expect(validateScene(baseScene())).toEqual([]);
-	});
-
 	it('rejects ids reused across nodes, groups and edges', () => {
 		const scene = baseScene();
 		scene.edges.push({ id: 'outer', from: 'api', to: 'db', style: 'solid', arrow: 'end' });

@@ -194,33 +194,34 @@ export async function commitRevision(
 	const layout = await layoutScene(scene);
 
 	// Checked after the async layout, so an edit can't land once access ended or another edit won the base.
-	const current = getArtifact(target.id, userId, 'edit', 'diagram') && getRevision(target);
-	if (!current) {
+	const current = getArtifact(target.id, userId, 'edit', 'diagram');
+	const latest = current && getRevision(current);
+	if (!current || !latest) {
 		return {
 			status: 'error',
 			code: 'NOT_FOUND',
 			message: `No diagram with id "${target.id}"; it was deleted or stopped being shared with you while this edit was being saved.`
 		};
 	}
-	if (current.n !== baseRevision) {
+	if (latest.n !== baseRevision) {
 		return {
 			status: 'error',
 			code: 'REVISION_CONFLICT',
-			message: `baseRevision is ${baseRevision} but the diagram is at revision ${current.n}. Call diagram_get and reapply your ops.`
+			message: `baseRevision is ${baseRevision} but the diagram is at revision ${latest.n}. Call diagram_get and reapply your ops.`
 		};
 	}
 
 	const saved: Revision = {
-		n: current.n + 1,
+		n: latest.n + 1,
 		at: new Date().toISOString(),
 		message,
 		scene,
 		layout
 	};
 	db.insert(diagramRevision)
-		.values({ artifactId: target.id, ...saved })
+		.values({ artifactId: current.id, ...saved })
 		.run();
 
-	announce(target.id);
-	return { status: 'saved', artifact: target, revision: saved };
+	announce(current.id);
+	return { status: 'saved', artifact: current, revision: saved };
 }

@@ -1,8 +1,8 @@
 import type { Point } from './schema.js';
 
-export function roundedPath(points: Point[], radius = 10): string {
-	if (points.length < 2) return '';
+const cornerRadius = 10;
 
+export function roundedPath(points: Point[]): string {
 	let d = `M ${points[0].x} ${points[0].y}`;
 
 	for (let i = 1; i < points.length - 1; i++) {
@@ -10,7 +10,7 @@ export function roundedPath(points: Point[], radius = 10): string {
 		const corner = points[i];
 		const next = points[i + 1];
 		const r = Math.min(
-			radius,
+			cornerRadius,
 			Math.hypot(corner.x - prev.x, corner.y - prev.y) / 2,
 			Math.hypot(next.x - corner.x, next.y - corner.y) / 2
 		);

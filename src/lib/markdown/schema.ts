@@ -51,5 +51,3 @@ export type MarkdownSummary = Omit<MarkdownRevision, 'html'> & {
 export type MarkdownView = { public: boolean } & (
 	(MarkdownRevision & Editing) | (MarkdownSnapshot & { canEdit: false })
 );
-
-export type EditableMarkdown = Extract<MarkdownView, { canEdit: true }>;

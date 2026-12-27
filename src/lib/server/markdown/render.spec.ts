@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, renderPreview } from './render.ts';
+import { renderDocument, renderPreview } from './render.ts';
 
-describe('renderMarkdown', () => {
+const htmlOf = (body: string) => renderDocument(body, 'key').html;
+
+describe('renderDocument', () => {
 	it('escapes raw HTML', () => {
-		const html = renderMarkdown('<script>alert(1)</script>\n\nhi <img src=x onerror=alert(1)>');
+		const html = htmlOf('<script>alert(1)</script>\n\nhi <img src=x onerror=alert(1)>');
 
 		expect(html).not.toContain('<script');
 		expect(html).not.toContain('<img');
@@ -11,9 +13,7 @@ describe('renderMarkdown', () => {
 	});
 
 	it('drops script and data links, and marks the rest nofollow', () => {
-		const html = renderMarkdown(
-			'[a](javascript:alert(1)) [b](data:text/html,x) [c](https://example.com)'
-		);
+		const html = htmlOf('[a](javascript:alert(1)) [b](data:text/html,x) [c](https://example.com)');
 
 		expect(html).not.toMatch(/href="(javascript|data):/);
 		expect(html).toContain(
@@ -22,13 +22,13 @@ describe('renderMarkdown', () => {
 	});
 
 	it('renders a table directly after a paragraph', () => {
-		const html = renderMarkdown('Results:\n| a | b |\n|---|---|\n| 1 | 2 |');
+		const html = htmlOf('Results:\n| a | b |\n|---|---|\n| 1 | 2 |');
 
 		expect(html).toContain('<p>Results:</p>\n<table>');
 	});
 
 	it('renders an image as a link to it, never as an image', () => {
-		const html = renderMarkdown('![a "chart"](https://tracker.example/pixel.png)');
+		const html = htmlOf('![a "chart"](https://tracker.example/pixel.png)');
 
 		expect(html).not.toContain('<img');
 		expect(html).toContain(

@@ -68,13 +68,7 @@ type LayoutEdge = { id: string; from: string; to: string };
  * keeps them short.
  */
 function findFlippedEdges(scene: Scene): Set<string> {
-	const groupIds = new Set(scene.groups.map((group) => group.id));
-	const parentOf = new Map(
-		[...scene.groups, ...scene.nodes].map((item) => [
-			item.id,
-			item.parent && groupIds.has(item.parent) ? item.parent : undefined
-		])
-	);
+	const parentOf = new Map([...scene.groups, ...scene.nodes].map((item) => [item.id, item.parent]));
 	const ancestry = (id: string) => {
 		const chain = [id];
 		for (let parent = parentOf.get(id); parent; parent = parentOf.get(parent)) {

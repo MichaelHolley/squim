@@ -85,9 +85,9 @@ export function createMcpServer({ origin, userId }: { origin: string; userId: st
 	const server = new McpServer({ name: 'squim', version: '0.0.1' }, { instructions });
 	const pageUrl = (target: ArtifactRecord) => `${origin}/${target.id}`;
 	const outline = (target: ArtifactRecord, revision: Revision) =>
-		toOutline(target, revision, sharedBy(target.id, userId));
+		toOutline(target, revision, sharedBy(target, userId));
 	const header = (target: ArtifactRecord, revision: MarkdownRevisionRecord) =>
-		toHeader(target, revision, sharedBy(target.id, userId));
+		toHeader(target, revision, sharedBy(target, userId));
 
 	/** The artifact of `kind`, or the failure to return: not found, or a hint at the tool for its kind. */
 	const find = (id: string, access: Access, kind: ArtifactKind) => {

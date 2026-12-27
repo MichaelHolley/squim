@@ -6,6 +6,7 @@ import { db } from '#lib/server/db/index.js';
 import { artifact, diagramRevision, session, user } from '#lib/server/db/schema.js';
 import { createTestUser, emailOf } from '#lib/server/db/test-users.js';
 import { addEditor, getArtifact, nextChange, setVisibility } from '#lib/server/artifact/access.js';
+import { artifactOf } from '#lib/server/artifact/test-helpers.js';
 import { createDiagram, viewDiagram } from '#lib/server/diagram/store.js';
 import { createMarkdown, getMarkdownRevision } from '#lib/server/markdown/store.js';
 import { deleteAccount } from './account.ts';
@@ -13,9 +14,7 @@ import { deleteAccount } from './account.ts';
 const scene = sceneSchema.parse({ title: 'Doc', nodes: [{ id: 'a', label: 'A' }] });
 
 async function create(owner: string, key: string) {
-	const result = await createDiagram(owner, key, 'init', scene);
-	if (result.status === 'error') throw new Error(result.message);
-	return result.artifact;
+	return artifactOf(await createDiagram(owner, key, 'init', scene));
 }
 
 describe('deleteAccount', () => {

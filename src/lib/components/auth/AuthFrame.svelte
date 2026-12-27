@@ -24,9 +24,7 @@
 
 <svelte:head><title>{title} · squim</title></svelte:head>
 
-<main
-	class="grid min-h-dvh place-items-center bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px] px-4 py-20"
->
+<main class="grid min-h-dvh place-items-center px-4 py-20">
 	<a
 		href={resolve('/(app)')}
 		class="absolute top-5 left-6 text-base font-semibold text-ink/85 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"

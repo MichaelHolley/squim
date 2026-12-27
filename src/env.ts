@@ -1,11 +1,6 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 import { z } from 'zod';
 
-const optional = z
-	.string()
-	.optional()
-	.transform((value) => value || undefined);
-
 export const variables = defineEnvVars({
 	DATABASE_URL: {
 		description: 'The database connection string.',
@@ -23,11 +18,11 @@ export const variables = defineEnvVars({
 	GITHUB_CLIENT_ID: {
 		description:
 			'GitHub OAuth client ID. GitHub sign-in is enabled only when both GitHub variables are set. See [Better Auth GitHub provider](https://www.better-auth.com/docs/authentication/github).',
-		schema: optional
+		schema: z.string().optional()
 	},
 	GITHUB_CLIENT_SECRET: {
 		description:
 			'GitHub OAuth client secret. See [Better Auth GitHub provider](https://www.better-auth.com/docs/authentication/github).',
-		schema: optional
+		schema: z.string().optional()
 	}
 });

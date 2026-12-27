@@ -55,7 +55,7 @@
 	popover="auto"
 	role="dialog"
 	aria-labelledby="{popoverId}-title"
-	class="people w-80 rounded-lg bg-surface p-4 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
+	class="popover-below w-80 rounded-lg bg-surface p-4 shadow-[0_0_0_1px_var(--color-line),0_12px_32px_-12px_rgb(15_23_42/0.3)]"
 >
 	<h2 id="{popoverId}-title" class="text-sm font-semibold text-ink">People with access</h2>
 	<ul class="mt-3 grid gap-3">
@@ -104,25 +104,3 @@
 		Only the owner can delete the {noun}.
 	</p>
 </div>
-
-<style>
-	@supports (position-area: block-end) {
-		.people {
-			inset: auto;
-			margin: 0.375rem 0 0;
-			position-area: block-end span-inline-start;
-			position-try-fallbacks:
-				flip-block,
-				flip-inline,
-				flip-block flip-inline;
-		}
-	}
-
-	/* The trigger sits fixed in the top-right corner, so a static spot below it stands in for anchoring. */
-	@supports not (position-area: block-end) {
-		.people {
-			inset: 4rem 1.25rem auto auto;
-			margin: 0;
-		}
-	}
-</style>

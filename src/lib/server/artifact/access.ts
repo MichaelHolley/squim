@@ -79,14 +79,8 @@ export function editorsOf(id: string): Person[] {
 }
 
 /** The owner's name when `userId` edits the artifact without owning it, otherwise `null`. */
-export function sharedBy(id: string, userId: string): string | null {
-	const found = db
-		.select({ ownerId: artifact.ownerId, name: user.name })
-		.from(artifact)
-		.innerJoin(user, eq(user.id, artifact.ownerId))
-		.where(and(eq(artifact.id, id), canAccess(userId, 'history')))
-		.get();
-	return found && found.ownerId !== userId ? found.name : null;
+export function sharedBy(target: ArtifactRecord, userId: string): string | null {
+	return target.ownerId === userId ? null : ownerOf(target).name;
 }
 
 export function ownerOf(target: ArtifactRecord): Person {
@@ -129,17 +123,14 @@ export function deleteArtifact(id: string, userId: string): ArtifactRecord | und
 	return target;
 }
 
-export function deleteAllArtifacts(userId: string): ArtifactRecord[] {
+export function deleteAllArtifacts(userId: string) {
 	const owned = db
 		.select({ id: artifact.id })
 		.from(artifact)
 		.where(canAccess(userId, 'delete'))
 		.all();
-	const audiences = new Map(owned.map(({ id }) => [id, membersOf(id)]));
-	const removed = db.delete(artifact).where(canAccess(userId, 'delete')).returning().all();
 
-	removed.forEach((target) => announce(target.id, audiences.get(target.id)));
-	return removed;
+	for (const { id } of owned) deleteArtifact(id, userId);
 }
 
 export type AddEditorResult = 'ok' | 'NOT_FOUND' | 'NO_ACCOUNT';

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { sceneSchema } from '#lib/diagram/schema.js';
 import { createTestUser } from '#lib/server/db/test-users.js';
 import { setVisibility } from '#lib/server/artifact/access.js';
+import { artifactOf } from '#lib/server/artifact/test-helpers.js';
 import { commitRevision, createDiagram } from '#lib/server/diagram/store.js';
 import { GET } from './+server.ts';
 
@@ -14,10 +15,9 @@ let shownId: string;
 let hiddenId: string;
 
 async function create(key: string) {
-	const result = await createDiagram(alice, key, 'init', scene('V1'));
-	if (result.status === 'error') throw new Error(result.message);
-	await commitRevision(result.artifact, alice, 1, 'edit', scene('V2'));
-	return result.artifact.id;
+	const created = artifactOf(await createDiagram(alice, key, 'init', scene('V1')));
+	await commitRevision(created, alice, 1, 'edit', scene('V2'));
+	return created.id;
 }
 
 beforeAll(async () => {

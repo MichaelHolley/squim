@@ -22,9 +22,7 @@
 	{:else if artifact}
 		<DiagramView diagram={artifact} />
 	{:else}
-		<main
-			class="grid h-dvh place-content-center justify-items-center gap-4 bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px]"
-		>
+		<main class="grid h-dvh place-content-center justify-items-center gap-4">
 			<p class="text-sm text-ink-muted">This page doesn't exist or was deleted.</p>
 			{#if page.data.user}
 				<Button variant="outline" href={resolve('/(app)')}>

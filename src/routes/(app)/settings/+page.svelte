@@ -4,10 +4,10 @@
 	import { deleteAccount } from '#lib/auth.remote.js';
 	import { getConnections, revoke } from '#lib/oauth.remote.js';
 	import ArrowLeft from '~icons/carbon/arrow-left';
+	import ChevronRight from '~icons/carbon/chevron-right';
 	import Download from '~icons/carbon/download';
 	import AuthField from '#lib/components/auth/AuthField.svelte';
 	import Button from '#lib/components/common/Button.svelte';
-	import Collapsible from '#lib/components/common/Collapsible.svelte';
 	import { submitOrReport } from '#lib/report-failure.js';
 
 	let { data } = $props();
@@ -22,9 +22,7 @@
 
 <svelte:head><title>Settings · squim</title></svelte:head>
 
-<main
-	class="min-h-dvh bg-canvas bg-[radial-gradient(var(--color-dot)_1px,transparent_1px)] [background-size:20px_20px]"
->
+<main>
 	<div class="mx-auto max-w-3xl px-6 py-10">
 		<Button variant="outline" href={resolve('/(app)')}>
 			<ArrowLeft aria-hidden="true" class="size-4" />
@@ -42,8 +40,20 @@
 				cuts it off immediately; it has to ask you again to reconnect.
 			</p>
 
-			<Collapsible summary="How to connect an agent" open={connections.length === 0} class="mt-6">
-				<ol class="grid list-decimal gap-3 pl-6 text-sm text-ink-soft">
+			<details
+				open={connections.length === 0}
+				class="group mt-6 rounded-sm bg-surface shadow-[0_0_0_1px_var(--color-line)]"
+			>
+				<summary
+					class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium text-ink select-none [&::-webkit-details-marker]:hidden"
+				>
+					<ChevronRight
+						aria-hidden="true"
+						class="size-4 text-ink-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+					/>
+					How to connect an agent
+				</summary>
+				<ol class="grid list-decimal gap-3 pr-4 pb-4 pl-10 text-sm text-ink-soft">
 					<li>
 						Add squim's MCP server to your agent. In Claude Code run
 						<pre
@@ -66,7 +76,7 @@
 						<a class="text-accent underline" href={resolve('/(app)')}>All artifacts</a>.
 					</li>
 				</ol>
-			</Collapsible>
+			</details>
 
 			{#if connections.length === 0}
 				<p class="py-10 text-center text-sm text-ink-muted">

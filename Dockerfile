@@ -1,7 +1,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm@11
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # SvelteKit validates env vars at build time; the real values are read at runtime.
