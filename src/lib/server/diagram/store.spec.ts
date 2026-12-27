@@ -16,6 +16,7 @@ import {
 	type ArtifactRecord
 } from '#lib/server/artifact/access.js';
 import { allowed, artifactOf, levels } from '#lib/server/artifact/test-helpers.js';
+import { deleteAccount } from '#lib/server/account.js';
 import {
 	commitRevision,
 	createDiagram,
@@ -232,6 +233,21 @@ describe('sharing', () => {
 
 		await expect(edit).resolves.toMatchObject({ status: 'error', code: 'NOT_FOUND' });
 		expect(getSnapshot(shared)?.n).toBe(1);
+	});
+
+	it('saves an edit still in layout when the owner deletes their account, and returns its new owner', async () => {
+		const leaving = createTestUser('leaving');
+		const shared = await create(leaving, 'passed-on-mid-edit', 'V1');
+		addEditor(shared.id, leaving, emailOf(bob));
+
+		const edit = commitRevision(shared, bob, 1, 'edit', scene('V2'));
+		deleteAccount(leaving);
+
+		await expect(edit).resolves.toMatchObject({
+			status: 'saved',
+			artifact: { ownerId: bob },
+			revision: { n: 2 }
+		});
 	});
 });
 
